@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0620"/>
+      <stop offset="0.58" stop-color="#2a0838"/>
+      <stop offset="0.6" stop-color="#07040f"/>
+      <stop offset="1" stop-color="#030208"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc94a"/>
+      <stop offset="1" stop-color="#ff3fd2"/>
+    </linearGradient>
+    <linearGradient id="grid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff3fd2" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#ff3fd2" stop-opacity="0.9"/>
+    </linearGradient>
+    <clipPath id="sky"><rect width="512" height="307"/></clipPath>
+    <mask id="bands">
+      <rect width="512" height="512" fill="#fff"/>
+      <rect x="0" y="222" width="512" height="5" fill="#000"/>
+      <rect x="0" y="246" width="512" height="8" fill="#000"/>
+      <rect x="0" y="272" width="512" height="11" fill="#000"/>
+      <rect x="0" y="296" width="512" height="14" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g clip-path="url(#sky)">
+    <circle cx="256" cy="250" r="124" fill="url(#sun)" mask="url(#bands)"/>
+  </g>
+  <rect x="0" y="305" width="512" height="3" fill="#ff6a9a"/>
+  <g stroke="url(#grid)" stroke-width="3" fill="none">
+    <path d="M256 307 L256 512 M226 307 L150 512 M196 307 L44 512 M166 307 L-62 512 M286 307 L362 512 M316 307 L468 512 M346 307 L574 512"/>
+    <path d="M0 324 H512 M0 348 H512 M0 382 H512 M0 430 H512 M0 494 H512"/>
+  </g>
+  <path d="M286 128 L222 262 H262 L236 372 L316 222 H274 L302 128 Z" fill="#2ee8ff" stroke="#07040f" stroke-width="10" stroke-linejoin="round" paint-order="stroke"/>
+</svg>

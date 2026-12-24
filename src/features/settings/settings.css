@@ -1,0 +1,85 @@
+.set-sec {
+  display: grid;
+  gap: 10px;
+}
+
+.set-sec h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.kv {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.kv div {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 8px;
+}
+
+.kv dt {
+  color: var(--ink-3);
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding-top: 1px;
+}
+
+.kv dd {
+  margin: 0;
+}
+
+.persist {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--warn);
+}
+
+.persist.persisted {
+  color: var(--ok);
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dev summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.dev summary::-webkit-details-marker {
+  display: none;
+}
+
+.dev summary .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dev[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+
+.dev-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}

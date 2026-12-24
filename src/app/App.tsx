@@ -1,0 +1,126 @@
+import { BarChart3, CalendarDays, Settings2, Sparkle, WifiOff, Zap } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
+import { usePwa } from './pwa';
+import { useStore } from './store';
+import { useUi, type Tab } from './ui';
+import { Toast } from '../components/Toast';
+import { ActionMenu } from '../features/week-board/ActionMenu';
+import { CompleteSheet } from '../features/workout-detail/CompleteSheet';
+import { LiveHud } from '../features/live-hud/LiveHud';
+import { Onboarding, PlanSetupSheet } from '../features/plan-setup/PlanSetup';
+import { PlanView } from '../features/week-board/PlanView';
+import { SettingsView } from '../features/settings/SettingsView';
+import { StatsView } from '../features/stats/StatsView';
+import { TodayView } from '../features/today/TodayView';
+import { WorkoutDetail } from '../features/workout-detail/WorkoutDetail';
+import { DynamicBackground } from '../theme/DynamicBackground';
+import { MOODS } from '../theme/moods';
+import type { Mood } from '../domain/types';
+
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+  { id: 'today', label: 'Today', icon: <Zap size={22} /> },
+  { id: 'plan', label: 'Plan', icon: <CalendarDays size={22} /> },
+  { id: 'stats', label: 'Stats', icon: <BarChart3 size={22} /> },
+  { id: 'settings', label: 'Settings', icon: <Settings2 size={22} /> },
+];
+
+function useReducedMotion(): boolean {
+  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function App() {
+  const { state, resolved, today, byId } = useStore();
+  const { tab, setTab, detailId, hudId } = useUi();
+  const pwa = usePwa();
+  const reduced = useReducedMotion();
+
+  // Mood: the open workout wins, else today's session, else rest.
+  const focus = (hudId && byId.get(hudId)) || (detailId && byId.get(detailId)) || resolved.find((r) => r.workout.date === today && r.effectiveStatus !== 'skipped');
+  const mood: Mood = focus ? focus.mood : 'rest';
+  const lite = state.prefs.batterySaver;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--accent', MOODS[mood].accent);
+    root.style.setProperty('--accent-2', MOODS[mood].accent2);
+    root.classList.toggle('hc', lite);
+    root.classList.toggle('lite', lite || reduced);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#07040f');
+  }, [mood, lite, reduced]);
+
+  return (
+    <>
+      <DynamicBackground mood={mood} frozen={lite || reduced} />
+      <div className="shell">
+        <header className="app-header">
+          <div className="brand" aria-label="JustInTime">
+            <span className="brand-mark" aria-hidden="true">
+              <Sparkle size={14} />
+            </span>
+            Just<span>In</span>Time
+          </div>
+          <div className="header-status">
+            {!pwa.online && (
+              <span className="chip warn">
+                <WifiOff size={11} /> Offline
+              </span>
+            )}
+            {pwa.offlineReady && pwa.online && <span className="chip ok">Offline ready</span>}
+            <span className="chip accent">{MOODS[mood].label}</span>
+          </div>
+        </header>
+
+        {pwa.needRefresh && (
+          <div className="update-banner" role="status">
+            <button className="update-go" onClick={pwa.update} id="update-banner">
+              New version available — Tap to update
+            </button>
+            <button className="update-x" onClick={pwa.dismissUpdate} id="update-later">
+              Later
+            </button>
+          </div>
+        )}
+
+        <main className="main" id="main">
+          {!state.onboarded ? (
+            <Onboarding />
+          ) : (
+            <div key={tab} className="tab-pane">
+              {tab === 'today' && <TodayView />}
+              {tab === 'plan' && <PlanView />}
+              {tab === 'stats' && <StatsView />}
+              {tab === 'settings' && <SettingsView />}
+            </div>
+          )}
+        </main>
+
+        {state.onboarded && (
+          <nav className="bottom-nav" aria-label="Primary">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                className={`nav-btn${tab === t.id ? ' active' : ''}`}
+                aria-current={tab === t.id ? 'page' : undefined}
+                onClick={() => {
+                  setTab(t.id);
+                  window.scrollTo({ top: 0 });
+                }}
+                id={`nav-${t.id}`}
+              >
+                {t.icon}
+                <span>{t.label}</span>
+              </button>
+            ))}
+          </nav>
+        )}
+      </div>
+
+      <WorkoutDetail />
+      <ActionMenu />
+      <CompleteSheet />
+      <PlanSetupSheet />
+      <LiveHud />
+      <Toast />
+    </>
+  );
+}

@@ -1,0 +1,76 @@
+.holiday {
+  display: grid;
+  gap: 12px;
+}
+
+.holiday .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hol-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hol-list:empty {
+  display: none;
+}
+
+.hol-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px 6px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 2px solid var(--accent);
+  transition: opacity 160ms;
+}
+
+.hol-item.off {
+  opacity: 0.55;
+  border-left-color: var(--ink-4);
+}
+
+.hol-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hol-info strong {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.hol-switch {
+  width: auto;
+  padding: 0 6px;
+}
+
+.hol-form {
+  display: grid;
+  gap: 12px;
+}
+
+.hol-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hol-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.warn-text {
+  color: var(--warn);
+  margin: 0;
+}

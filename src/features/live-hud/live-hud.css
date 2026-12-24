@@ -1,0 +1,211 @@
+.hud-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-rows: auto auto auto auto auto auto 1fr auto auto auto;
+  gap: 10px;
+  padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 18px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 18px);
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--k) 22%, transparent), transparent 70%),
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    #05030b;
+  animation: rise 240ms var(--ease-out) both;
+  overscroll-behavior: contain;
+}
+
+.hud-screen.step-recover,
+.hud-screen.step-warmup,
+.hud-screen.step-cooldown {
+  --k: #2ee8ff;
+}
+
+.hud-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  margin: 0 -10px;
+}
+
+.hud-title {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.hud-wake {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.hud-wake.active {
+  color: var(--ok);
+}
+
+.hud-wake.unsupported,
+.hud-wake.denied {
+  color: var(--warn);
+}
+
+.hud-stepcount {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+}
+
+.hud-total {
+  margin-left: 6px;
+}
+
+.hud-banner {
+  padding: 14px 16px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--k) 30%, transparent), transparent);
+  border-left: 4px solid var(--k);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+.hud-kind {
+  font-size: clamp(38px, 12vw, 56px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--k);
+  text-shadow: 0 0 26px color-mix(in srgb, var(--k) 55%, transparent);
+}
+
+.hud-steplabel {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hud-timer {
+  font-size: clamp(84px, 30vw, 136px);
+  font-weight: 600;
+  line-height: 0.95;
+  text-align: center;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  text-shadow: 0 0 30px color-mix(in srgb, var(--k) 35%, transparent);
+}
+
+.hud-screen.paused .hud-timer {
+  animation: blink 1.2s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.hud-progress {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.hud-progress span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--k), color-mix(in srgb, var(--k) 40%, #fff));
+  transition: transform 200ms linear;
+}
+
+.hud-dist {
+  font-size: 12px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.hud-targets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hud-targets > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.hud-big {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hud-unit {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+}
+
+.hud-cue {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink-2);
+  align-self: start;
+}
+
+.hud-next {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  font-size: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.hud-controls {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 10px;
+}
+
+.hud-start {
+  grid-column: 1 / -1;
+  min-height: 72px;
+  font-size: 20px;
+}
+
+.hud-ctrl {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-height: 84px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px var(--line);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hud-ctrl:active {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.hud-ctrl.main {
+  color: #07040f;
+  background: var(--k);
+  box-shadow: none;
+}
+
+.hud-ctrl:disabled {
+  opacity: 0.3;
+}

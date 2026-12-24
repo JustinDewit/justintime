@@ -1,0 +1,401 @@
+.detail {
+  display: grid;
+  gap: 14px;
+}
+
+.detail-hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  align-items: center;
+}
+
+.detail-hero .status-chips {
+  grid-column: 1 / -1;
+}
+
+.detail-hero-text {
+  display: grid;
+  gap: 4px;
+}
+
+.detail-metric {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--k) 40%, transparent);
+}
+
+.detail-metric.is-muted {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.detail-flag {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.detail-flag svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.detail-flag.warn,
+.detail-flag.warn svg {
+  color: var(--warn);
+}
+
+.detail-targets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.detail-targets > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.detail-targets > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.detail-hr {
+  font-size: 14px;
+}
+
+.detail-effort span:last-child {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* --- Heat --------------------------------------------------------------------- */
+
+.heat {
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.heat.on {
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+}
+
+.switch-label {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.switch-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.heat-sliders {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 10px;
+}
+
+.heat-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.heat-row svg {
+  color: var(--warn);
+}
+
+.heat-row input {
+  grid-column: 1 / -1;
+}
+
+.heat-val {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.heat-meter {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.heat-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--accent-2), var(--warn), var(--danger));
+  transition: transform 200ms var(--ease-out);
+}
+
+/* --- Steps ---------------------------------------------------------------------- */
+
+.steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps.nested {
+  gap: 6px;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 3px 1fr;
+  gap: 12px;
+  padding: 10px 12px 10px 0;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.step-bar {
+  background: var(--ink-4);
+}
+
+.step-warmup .step-bar,
+.step-cooldown .step-bar {
+  background: var(--accent-2, #21d3a4);
+}
+
+.step-run .step-bar,
+.step-steady .step-bar {
+  background: var(--k);
+  box-shadow: 0 0 10px var(--k);
+}
+
+.step-recover .step-bar {
+  background: var(--ink-3);
+}
+
+.step-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.step-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.step-amt {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.step-label {
+  font-weight: 600;
+}
+
+.step-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+
+.step-pace {
+  color: var(--k);
+}
+
+.step-kmh {
+  color: var(--ink);
+}
+
+.step-zone {
+  color: var(--ink-3);
+}
+
+.step-cue {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.step-block {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0 10px 12px;
+  border-left: 1px dashed color-mix(in srgb, var(--k) 60%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--k) 7%, transparent), transparent 60%);
+}
+
+.block-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.block-rep {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--k);
+}
+
+.detail-why {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 15px;
+  color: var(--ink);
+  border-left: 2px solid var(--k);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.detail-log {
+  display: grid;
+  gap: 8px;
+}
+
+.log-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 14px;
+}
+
+.log-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.detail-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr auto;
+  gap: 8px;
+  padding: 10px 0;
+  margin: 0 -2px;
+  padding-bottom: calc(10px + var(--safe-bottom));
+  background: var(--panel-solid);
+  box-shadow: 0 -18px 18px -6px var(--panel-solid);
+  border-top: 1px solid var(--line);
+}
+
+.detail-actions .btn {
+  white-space: nowrap;
+}
+
+.detail-actions .btn.block {
+  grid-column: span 2;
+}
+
+/* --- Garmin ------------------------------------------------------------------------ */
+
+.garmin {
+  display: grid;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+
+.garmin h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.garmin-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.garmin-note,
+.garmin-error {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.garmin-note svg,
+.garmin-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.garmin-note svg {
+  color: var(--accent);
+}
+
+.garmin-note b {
+  color: var(--ink);
+}
+
+.garmin-error {
+  color: var(--danger);
+}
+
+.garmin-note code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.cheat {
+  display: grid;
+  gap: 8px;
+}
+
+.cheat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cheat pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--ink-2);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--line);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* --- Complete form -------------------------------------------------------------------- */
+
+.complete-form {
+  display: grid;
+  gap: 14px;
+}
+
+.complete-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.note-input {
+  font-family: var(--font-display);
+}

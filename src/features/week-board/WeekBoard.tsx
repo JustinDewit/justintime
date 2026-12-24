@@ -1,0 +1,204 @@
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import { Dumbbell, GripVertical, Lock, MoreHorizontal, Plane, TriangleAlert } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useStore } from '../../app/store';
+import { useUi } from '../../app/ui';
+import { KindGlyph, StatusChip, kindClass } from '../../components/workoutBits';
+import { WEEKDAY_SHORT, dayOfMonth, formatDayMonth, planWeekDates, weekday } from '../../domain/dates';
+import { formatKmhRange, formatPaceRange } from '../../domain/pace';
+import { holidayFor, type ResolvedWorkout } from '../../domain/resolve';
+import { previewMove } from '../../domain/warnings';
+import type { ISODate } from '../../domain/types';
+import { useScheduleActions } from './useScheduleActions';
+
+/**
+ * Drag-and-drop week board.
+ * Touch: 120 ms press-and-hold on the grip handle (touch-action: none) starts a
+ * drag; the rest of the card scrolls normally, so dragging never fights scroll.
+ */
+export function WeekBoard({ week }: { week: number }) {
+  const { state, resolved } = useStore();
+  const { placeOn } = useScheduleActions();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [overDate, setOverDate] = useState<ISODate | null>(null);
+  const dates = planWeekDates(state.settings.startDate, week);
+  const nextDates = planWeekDates(state.settings.startDate, week + 1);
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 8 } }),
+    useSensor(KeyboardSensor),
+  );
+
+  const active = activeId ? resolved.find((r) => r.workout.id === activeId) : undefined;
+  const preview = useMemo(
+    () => (activeId && overDate && active?.workout.date !== overDate ? previewMove(resolved, activeId, overDate, state.settings.gymDays) : []),
+    [activeId, overDate, resolved, state.settings.gymDays, active],
+  );
+
+  const onStart = (e: DragStartEvent) => {
+    setActiveId(String(e.active.id));
+    navigator.vibrate?.(12);
+  };
+  const onOver = (e: DragOverEvent) => setOverDate((e.over?.data.current?.date as ISODate | undefined) ?? null);
+  const onEnd = (e: DragEndEvent) => {
+    const date = e.over?.data.current?.date as ISODate | undefined;
+    if (date) placeOn(String(e.active.id), date);
+    setActiveId(null);
+    setOverDate(null);
+  };
+  const onCancel = () => {
+    setActiveId(null);
+    setOverDate(null);
+  };
+
+  return (
+    <DndContext sensors={sensors} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={onCancel}>
+      <div className={`board${activeId ? ' is-dragging' : ''}`}>
+        {dates.map((d) => (
+          <DayRow key={d} date={d} warn={overDate === d && preview.length > 0}>
+            {resolved
+              .filter((r) => r.workout.date === d)
+              .map((r) => (
+                <WorkoutCard key={r.workout.id} r={r} />
+              ))}
+          </DayRow>
+        ))}
+        <div className={`next-rail${activeId ? ' show' : ''}`} aria-label="Drop onto next week">
+          <span className="eyebrow">Next week ▸</span>
+          <div className="next-cells">
+            {nextDates.map((d) => (
+              <NextCell key={d} date={d} warn={overDate === d && preview.length > 0} />
+            ))}
+          </div>
+        </div>
+      </div>
+      <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2,0.8,0.2,1)' }}>
+        {active ? (
+          <div className="drag-ghost-wrap">
+            <CardBody r={active} ghost />
+            {preview.length > 0 && (
+              <div className="drag-nudge" role="status">
+                <TriangleAlert size={14} /> {preview[0]}
+              </div>
+            )}
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
+  );
+}
+
+function DayRow({ date, warn, children }: { date: ISODate; warn: boolean; children: ReactNode }) {
+  const { state, today } = useStore();
+  const { setNodeRef, isOver } = useDroppable({ id: `day:${date}`, data: { date } });
+  const gym = state.settings.gymDays.includes(weekday(date));
+  const hol = holidayFor(date, state.holidays);
+  const empty = !children || (Array.isArray(children) && children.length === 0);
+  return (
+    <section
+      ref={setNodeRef}
+      className={`day-row${isOver ? ' over' : ''}${warn ? ' warn' : ''}${date === today ? ' is-today' : ''}${date < today ? ' is-past' : ''}`}
+      aria-label={`${WEEKDAY_SHORT[weekday(date)]} ${formatDayMonth(date)}`}
+      id={`row-${date}`}
+    >
+      <div className="day-label">
+        <span className="dl-dow">{WEEKDAY_SHORT[weekday(date)]}</span>
+        <span className="dl-num num">{dayOfMonth(date)}</span>
+        {date === today && <span className="dl-today">Today</span>}
+      </div>
+      <div className="day-slot">
+        {(gym || hol) && (
+          <div className="day-badges">
+            {gym && (
+              <span className="chip warn">
+                <Dumbbell size={11} /> Gym
+              </span>
+            )}
+            {hol && (
+              <span className="chip accent">
+                <Plane size={11} /> {hol.mode === 'break' ? 'Break' : 'Easy only'}
+              </span>
+            )}
+          </div>
+        )}
+        {empty ? <div className="day-empty">Rest</div> : children}
+      </div>
+    </section>
+  );
+}
+
+function NextCell({ date, warn }: { date: ISODate; warn: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `day:${date}`, data: { date } });
+  return (
+    <div ref={setNodeRef} className={`next-cell${isOver ? ' over' : ''}${warn ? ' warn' : ''}`}>
+      <span>{WEEKDAY_SHORT[weekday(date)]}</span>
+      <span className="num">{dayOfMonth(date)}</span>
+    </div>
+  );
+}
+
+function WorkoutCard({ r }: { r: ResolvedWorkout }) {
+  const { warnings } = useStore();
+  const { openDetail, openActions } = useUi();
+  const canDrag = r.workout.status !== 'completed';
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: r.workout.id, disabled: !canDrag });
+  const warns = warnings.get(r.workout.id) ?? [];
+  return (
+    <article ref={setNodeRef} className={`wcard-wrap${isDragging ? ' dragging' : ''}`}>
+      <div className="wcard-row">
+        {canDrag ? (
+          <button className="drag-handle" {...listeners} {...attributes} aria-label={`Drag ${r.prescription.title} to another day`} id={`drag-${r.workout.id}`}>
+            <GripVertical size={18} />
+          </button>
+        ) : (
+          <span className="drag-handle locked" aria-hidden="true">
+            <Lock size={14} />
+          </span>
+        )}
+        <button className="wcard-main" onClick={() => openDetail(r.workout.id)} id={`card-${r.workout.id}`}>
+          <CardBody r={r} />
+        </button>
+        <button className="icon-btn wcard-more" onClick={() => openActions(r.workout.id)} aria-label={`Actions for ${r.prescription.title}`} id={`more-${r.workout.id}`}>
+          <MoreHorizontal size={20} />
+        </button>
+      </div>
+      {warns.length > 0 && r.effectiveStatus === 'planned' && (
+        <p className="wcard-warn">
+          <TriangleAlert size={13} /> {warns.join(' · ')}
+        </p>
+      )}
+    </article>
+  );
+}
+
+function CardBody({ r, ghost }: { r: ResolvedWorkout; ghost?: boolean }) {
+  const { state } = useStore();
+  const p = r.prescription;
+  const muted = r.effectiveStatus === 'skipped' || r.effectiveStatus === 'paused';
+  return (
+    <div className={`wcard ${kindClass(p.kind)}${muted ? ' is-muted' : ''}${r.effectiveStatus === 'completed' ? ' is-done' : ''}${ghost ? ' ghost' : ''}`}>
+      <KindGlyph kind={p.kind} />
+      <div className="wcard-text">
+        <span className="wcard-title">{p.title}</span>
+        <span className="wcard-sub num">
+          {p.headline} · {state.prefs.treadmill ? formatKmhRange(p.primaryPace) : formatPaceRange(p.primaryPace)}
+        </span>
+        <StatusChip r={r} />
+      </div>
+    </div>
+  );
+}
