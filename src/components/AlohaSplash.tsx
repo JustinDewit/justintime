@@ -1,29 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../app/store';
-import { Hibiscus, Jeep, Sun, Surfboard, Ukulele } from '../theme/art';
-import { playWelcomeTune, stopWelcomeTune, unlockAudio, welcomeTuneStarted } from '../theme/sound';
+import { Hibiscus, Ukulele } from '../theme/art';
+import { onWelcomeStateChange, playWelcomeTune, stopWelcomeTune, unlockAudio, welcomeTuneStarted } from '../theme/sound';
+import { RunnerAvatar } from './RunnerAvatar';
 
 /**
- * Sunny one-tap "Aloha!" welcome card shown once per app launch when the
- * welcome tune is enabled and audio hasn't auto-started yet (browsers require
- * a user gesture to unlock Web Audio).
+ * Sunny one-tap "Aloha!" welcome card shown on EVERY cold app launch (both
+ * first-time onboarding AND returning visits!) so browsers reliably unlock
+ * Web Audio and greet you with the Hawaiian ukulele tune.
  */
 export function AlohaSplash() {
-  const { state } = useStore();
+  const { state, resolved, today } = useStore();
   const [dismissed, setDismissed] = useState(false);
+  const [tunePlaying, setTunePlaying] = useState(() => welcomeTuneStarted());
 
-  if (!state.onboarded || !state.prefs.welcomeTune || !state.prefs.sound || dismissed || welcomeTuneStarted()) {
+  useEffect(() => onWelcomeStateChange(() => setTunePlaying(welcomeTuneStarted())), []);
+
+  if (!state.prefs.welcomeTune || !state.prefs.sound || dismissed) {
     return null;
   }
 
+  const todayRun = state.onboarded ? resolved.find((r) => r.workout.date === today && r.effectiveStatus !== 'skipped') : undefined;
+
   const start = () => {
-    unlockAudio();
-    void playWelcomeTune();
+    void unlockAudio();
+    if (!welcomeTuneStarted()) {
+      void playWelcomeTune();
+    }
     setDismissed(true);
   };
 
   const skip = () => {
     stopWelcomeTune();
+    void unlockAudio();
     setDismissed(true);
   };
 
@@ -31,20 +40,22 @@ export function AlohaSplash() {
     <div className="aloha-root" role="dialog" aria-modal="true" aria-labelledby="aloha-title" id="aloha-splash">
       <div className="aloha-scrim" />
       <div className="aloha-card hud raised rise">
-        <div className="aloha-art" aria-hidden="true">
-          <Surfboard size={48} className="sticker bob" />
-          <Sun size={64} className="sticker" />
-          <Jeep size={52} className="sticker bob" />
-        </div>
+        <RunnerAvatar variant="welcome" size="hero" speech={state.onboarded ? 'Welcome back! 🤙' : 'Aloha! 🤙'} />
         <div className="aloha-heading">
           <h1 id="aloha-title" className="script">
-            Aloha!
+            {state.onboarded ? 'Welcome Back!' : 'Aloha!'}
           </h1>
           <Hibiscus size={30} className="sticker aloha-flower" />
         </div>
-        <p className="aloha-sub">Welcome to Maui Training Club. Ready for sun, waves &amp; strong miles?</p>
+        <p className="aloha-sub">
+          {!state.onboarded
+            ? 'Welcome to Maui Training Club — let’s build your custom running plan!'
+            : todayRun
+              ? `Ready for today? ${todayRun.prescription.title} · ${todayRun.prescription.headline}`
+              : 'Enjoy your sunny Maui rest day — recovery makes you faster!'}
+        </p>
         <button type="button" className="btn pineapple block" onClick={start} id="aloha-go">
-          <Ukulele size={24} /> Start &amp; play Aloha tune
+          <Ukulele size={24} /> {tunePlaying ? 'Let’s Run!' : state.onboarded ? 'Welcome Back · Play Tune' : 'Aloha! Start & Play Tune'}
         </button>
         <button type="button" className="aloha-skip" onClick={skip} id="aloha-skip">
           Continue quietly

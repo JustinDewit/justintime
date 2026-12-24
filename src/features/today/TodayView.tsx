@@ -1,8 +1,9 @@
 import { ChevronRight, Play, ThermometerSun, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
+import { RunnerAvatar, type AvatarVariant } from '../../components/RunnerAvatar';
 import { WaterBar } from '../../components/Water';
-import { KindArt, KindGlyph, PaceReadout, StatusChip, kindClass } from '../../components/workoutBits';
+import { KindGlyph, PaceReadout, StatusChip, kindClass } from '../../components/workoutBits';
 import {
   WEEKDAY_LONG,
   WEEKDAY_SHORT,
@@ -16,36 +17,53 @@ import {
 } from '../../domain/dates';
 import { heatSlowdown } from '../../domain/heat';
 import { formatDistance, formatDuration } from '../../domain/pace';
-import { PLAN_WEEKS } from '../../domain/plan';
+import { PHASE_LABEL, PLAN_GOAL_META, planPhase } from '../../domain/plan';
 import { computeStats } from '../../domain/stats';
 import type { ResolvedWorkout } from '../../domain/resolve';
-import { CoconutDrink, Fire, Hibiscus, Kettlebell, Pineapple } from '../../theme/art';
+import { Fire, Hibiscus, Kettlebell, Pineapple } from '../../theme/art';
 import { MOODS } from '../../theme/moods';
 import { Roadmap } from '../week-board/Roadmap';
 import './today.css';
 
+function avatarForWorkout(r: ResolvedWorkout): AvatarVariant {
+  if (r.effectiveStatus === 'completed') return 'celebrate';
+  if (r.effectiveStatus === 'paused') return 'rest';
+  if (r.prescription.kind === 'test') return 'speed';
+  return r.prescription.kind;
+}
+
 export function TodayView() {
   const { state, resolved, today, suggestion, acceptSuggestion, dismissSuggestion } = useStore();
   const start = state.settings.startDate;
+  const goal = state.settings.goal ?? 'vo2max';
+  const totalWeeks = state.settings.weeks ?? 8;
   const rawWeek = planWeekOf(start, today);
-  const week = Math.min(Math.max(rawWeek, 1), PLAN_WEEKS);
+  const week = Math.min(Math.max(rawWeek, 1), totalWeeks);
+  const phase = planPhase(goal, week, totalWeeks);
   const todays = resolved.filter((r) => r.workout.date === today);
   const primary = todays.find((r) => r.effectiveStatus !== 'skipped') ?? todays[0];
   const next = resolved.find((r) => r.workout.date > today && r.effectiveStatus === 'planned');
-  const stats = computeStats(resolved, today, start);
+  const stats = computeStats(resolved, today, start, totalWeeks);
   const ws = stats.weeks[week - 1];
   const mood = primary ? primary.mood : 'rest';
   const weekRatio = ws.targetKm > 0 ? Math.min(1, ws.doneKm / ws.targetKm) : 0;
+  const daysToRace = state.settings.raceDate ? diffDays(today, state.settings.raceDate) : null;
 
   return (
     <div className="view today-view">
       <section className="today-date rise" aria-label="Date">
         <div>
           <div className="eyebrow">
-            {rawWeek < 1 ? `Plan starts in ${diffDays(today, start)} days` : rawWeek > PLAN_WEEKS ? 'Plan complete!' : `Week ${week} of ${PLAN_WEEKS}`}
+            {rawWeek < 1
+              ? `Starts in ${diffDays(today, start)} days`
+              : rawWeek > totalWeeks
+                ? 'Plan complete!'
+                : `${PLAN_GOAL_META[goal].short} · W${week}/${totalWeeks} · ${PHASE_LABEL[phase]}`}
           </div>
           <h1 className="today-dow">{WEEKDAY_LONG[weekday(today)]}</h1>
-          <p className="today-tag">{MOODS[mood].tagline}</p>
+          <p className="today-tag">
+            {daysToRace && daysToRace > 0 ? `${Math.ceil(daysToRace / 7)} wks to race day · ${MOODS[mood].tagline}` : MOODS[mood].tagline}
+          </p>
         </div>
         <div className="today-dm num">
           <span>{dayOfMonth(today)}</span>
@@ -100,7 +118,7 @@ export function TodayView() {
       <section aria-labelledby="roadmap-h">
         <div className="section-head">
           <h2 id="roadmap-h" className="eyebrow">
-            8-week roadmap
+            {totalWeeks}-week roadmap
           </h2>
         </div>
         <Roadmap activeWeek={week} />
@@ -118,12 +136,12 @@ function TodayHero({ r }: { r: ResolvedWorkout }) {
   const muted = r.effectiveStatus === 'skipped' || r.effectiveStatus === 'paused';
   return (
     <article className={`hero hud rise ${kindClass(p.kind)}${muted ? ' is-muted' : ''}`} aria-label="Today's workout">
-      <div className="hero-sticker" aria-hidden="true">
-        <KindArt kind={p.kind} size={78} className="sticker bob" />
+      <div className="hero-avatar">
+        <RunnerAvatar variant={avatarForWorkout(r)} size="lg" />
       </div>
       <div className="hero-top">
         <span className="chip hero-kind">
-          <KindGlyph kind={p.kind} size="sm" /> {p.kind === 'test' ? 'Race Test' : p.kind}
+          <KindGlyph kind={p.kind} size="sm" /> {p.kind === 'test' ? 'Race / Test' : p.kind}
         </span>
         <StatusChip r={r} />
       </div>
@@ -174,8 +192,8 @@ function RestHero({ next }: { next?: ResolvedWorkout }) {
   const { openDetail } = useUi();
   return (
     <article className="hero hud rise k-rest" aria-label="Rest day">
-      <div className="hero-sticker" aria-hidden="true">
-        <CoconutDrink size={68} className="sticker bob" />
+      <div className="hero-avatar">
+        <RunnerAvatar variant="rest" size="lg" />
       </div>
       <div className="hero-top">
         <span className="chip hero-kind">
@@ -183,7 +201,7 @@ function RestHero({ next }: { next?: ResolvedWorkout }) {
         </span>
       </div>
       <h2 className="hero-title">Rest Day · Aloha</h2>
-      <p className="hero-rest-copy">Adaptation happens now. Sip something cool, stretch in the sun, or take an easy 20-min beach walk.</p>
+      <p className="hero-rest-copy">Adaptation happens now. Kick back, hydrate, or take an easy 20-min beach walk.</p>
       {next && (
         <button className="hero-next" onClick={() => openDetail(next.workout.id)} id="hero-next">
           <span className="eyebrow">Next up · {formatShort(next.workout.date)}</span>

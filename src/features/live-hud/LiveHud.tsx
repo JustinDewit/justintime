@@ -14,6 +14,7 @@ import {
   type TimerState,
 } from '../../domain/hud';
 import { formatDistance, formatDuration, formatKmhRange, formatPaceRange } from '../../domain/pace';
+import { RunnerAvatar, type AvatarVariant } from '../../components/RunnerAvatar';
 import { WaterBar } from '../../components/Water';
 import { KindArt, kindClass } from '../../components/workoutBits';
 import { heatDefaultOn } from '../../domain/heat';
@@ -147,14 +148,28 @@ export function LiveHud() {
         <span className="hud-total">· {formatDuration(totalLeft)} left</span>
       </div>
 
-      <section className="hud-banner" aria-live="polite">
-        <div className="hud-kind">{finished ? 'Shaka!' : KIND_BANNER[step.kind]}</div>
-        {(step.label !== KIND_BANNER[step.kind] || step.repLabel) && (
-          <div className="hud-steplabel">
-            {step.label}
-            {step.repLabel && <span className="num"> · {step.repLabel}</span>}
-          </div>
-        )}
+      <section className="hud-banner-wrap" aria-live="polite">
+        <RunnerAvatar
+          variant={
+            (finished
+              ? 'celebrate'
+              : step.kind === 'run'
+                ? 'speed'
+                : step.kind === 'steady' && kind === 'long'
+                  ? 'long'
+                  : 'easy') satisfies AvatarVariant
+          }
+          size="md"
+        />
+        <div className="hud-banner">
+          <div className="hud-kind">{finished ? 'Shaka!' : KIND_BANNER[step.kind]}</div>
+          {(step.label !== KIND_BANNER[step.kind] || step.repLabel) && (
+            <div className="hud-steplabel">
+              {step.label}
+              {step.repLabel && <span className="num"> · {step.repLabel}</span>}
+            </div>
+          )}
+        </div>
       </section>
 
       <div className="hud-timer num" aria-label="Time remaining">

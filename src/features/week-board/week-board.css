@@ -58,6 +58,25 @@
   gap: 5px;
 }
 
+.roadmap.is-scroll {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 44px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 6px 16px 4px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.roadmap.is-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.roadmap.is-scroll .rm-seg {
+  scroll-snap-align: center;
+}
+
 .rm-seg {
   position: relative;
   display: grid;
@@ -165,14 +184,36 @@
   opacity: 0.85;
 }
 
+.day-row.drop-ready:not(.over) {
+  border: 2px dashed rgba(25, 195, 209, 0.55);
+}
+
 .day-row.over {
-  background: #e6f9fc;
+  background: #dff8fc;
   box-shadow: inset 0 0 0 2.5px #19c3d1;
 }
 
 .day-row.warn {
   background: #fff2dc;
   box-shadow: inset 0 0 0 2.5px #e07b12;
+}
+
+.drop-pill {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fff;
+  background: #0a8fb0;
+  box-shadow: 0 2px 0 rgba(22, 50, 79, 0.16);
+}
+
+.drop-pill.warn {
+  background: #e07b12;
 }
 
 .day-label {
@@ -254,30 +295,53 @@
 
 .wcard-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
+.wcard-draggable {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.wcard-draggable.can-drag {
+  cursor: grab;
+}
+
+.wcard-draggable.can-drag:active {
+  cursor: grabbing;
+}
+
 .drag-handle {
   display: grid;
   place-items: center;
-  width: 28px;
-  min-height: 48px;
-  color: var(--ink-3);
-  border-radius: 10px;
+  width: 32px;
+  min-height: 52px;
+  color: #7a5c3a;
+  background: rgba(255, 231, 179, 0.72);
+  box-shadow: inset 0 0 0 1.5px rgba(122, 69, 36, 0.16);
+  border-radius: 12px;
   touch-action: none;
   cursor: grab;
 }
 
 .drag-handle:active {
   cursor: grabbing;
-  background: rgba(22, 50, 79, 0.08);
+  background: rgba(255, 204, 61, 0.5);
 }
 
 .drag-handle.locked {
   color: var(--ink-4);
+  background: transparent;
+  box-shadow: none;
   cursor: default;
   touch-action: auto;
 }

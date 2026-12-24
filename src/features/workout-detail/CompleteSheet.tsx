@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
+import { RunnerAvatar } from '../../components/RunnerAvatar';
 import { Seg } from '../../components/controls';
 import { Sheet } from '../../components/Sheet';
 import { completeWorkout } from '../../domain/schedule';
@@ -51,6 +52,9 @@ export function CompleteSheet() {
   return (
     <Sheet open onClose={close} id="complete" eyebrow="Log it" title={`Complete · ${p.title}`}>
       <div className="complete-form">
+        <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 10 }}>
+          <RunnerAvatar variant="celebrate" size="md" speech="Crushed it! 🤙" />
+        </div>
         <span className="eyebrow">How did it feel?</span>
         <Seg
           id="feel"

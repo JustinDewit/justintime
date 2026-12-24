@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
 import { Seg } from '../../components/controls';
+import { RunnerAvatar } from '../../components/RunnerAvatar';
 import { Sheet } from '../../components/Sheet';
-import { KindGlyph, PaceReadout, StatusChip, kindClass } from '../../components/workoutBits';
+import { PaceReadout, StatusChip, kindClass } from '../../components/workoutBits';
 import { formatShort } from '../../domain/dates';
 import { heatDefaultOn, heatSlowdown } from '../../domain/heat';
 import { formatDistance, formatDuration } from '../../domain/pace';
@@ -38,6 +39,8 @@ export function WorkoutDetail() {
   const warn = warnings.get(w.id) ?? [];
   const treadmill = state.prefs.treadmill;
   const muted = r.effectiveStatus === 'skipped' || r.effectiveStatus === 'paused';
+  const avatarVariant =
+    r.effectiveStatus === 'completed' ? 'celebrate' : r.effectiveStatus === 'paused' ? 'rest' : p.kind === 'test' ? 'speed' : p.kind;
   const close = () => {
     openDetail(null);
     setHeatOn(null);
@@ -47,7 +50,7 @@ export function WorkoutDetail() {
     <Sheet open onClose={close} id="detail" tall eyebrow={`${formatShort(w.date)} · Week ${w.week}`} title={p.title}>
       <div className={`detail ${kindClass(p.kind)}`}>
         <div className="detail-hero">
-          <KindGlyph kind={p.kind} size="lg" />
+          <RunnerAvatar variant={avatarVariant} size="md" />
           <div className="detail-hero-text">
             <div className={`detail-metric num${muted ? ' is-muted' : ''}`}>{p.headline}</div>
             <div className="num muted small">

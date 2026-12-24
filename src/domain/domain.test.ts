@@ -11,18 +11,24 @@ import {
   dateForWeekday,
   defaultSettings,
   diffDays,
+  effectiveVdot,
+  estimateZ2FromMaxHr,
   flattenSteps,
   formatKmhRange,
   formatPace,
   generatePlan,
   heatSlowdown,
   isISODate,
+  maxHrFromAge,
   mondayOf,
   moveWorkout,
   nextMonday,
   paceAtIntensity,
   paceToKmh,
   pauseTimer,
+  planPhase,
+  vdotFromEasyPace,
+  weeksBetween,
   planWeekOf,
   previewMove,
   remainingSec,
@@ -268,8 +274,68 @@ describe('initial state', () => {
   it('uses spec defaults', () => {
     const st = createInitialState(defaultSettings('2026-12-24'));
     expect(st.settings.startDate).toBe('2026-12-28');
+    expect(st.settings.goal).toBe('vo2max');
+    expect(st.settings.weeks).toBe(8);
     expect(st.settings.calibration.vo2max).toBe(49.2);
     expect(st.settings.trainingDays).toEqual({ speed: 1, easy: 3, long: 5 });
     expect(st.workouts).toHaveLength(24);
+  });
+});
+
+describe('multi-goal plans & calibration', () => {
+  it('builds a long Half Marathon plan targeting Oct 2027 with race pinned', () => {
+    const start = '2026-12-28';
+    const raceDate = '2027-10-17';
+    const weeks = weeksBetween(start, raceDate);
+    expect(weeks).toBeGreaterThanOrEqual(41);
+    expect(weeks).toBeLessThanOrEqual(43);
+    const s = { ...defaultSettings(start), startDate: start, goal: 'half' as const, weeks, raceDate };
+    const ws = generatePlan(s);
+    expect(ws).toHaveLength(weeks * 3);
+    const race = ws.find((w) => w.week === weeks && w.slot === 'long')!;
+    expect(race.prescription.title).toContain('Half Marathon');
+    expect(race.prescription.headline).toBe('21.1 km');
+    expect(race.date).toBe(raceDate);
+    expect(planPhase('half', 1, weeks)).toBe('base');
+    expect(planPhase('half', weeks, weeks)).toBe('race');
+  });
+
+  it('builds a 16-week Full Marathon plan with 30+ km peak and 2-week taper', () => {
+    const start = '2026-12-28';
+    const s = { ...defaultSettings(start), startDate: start, goal: 'marathon' as const, weeks: 16 };
+    const ws = generatePlan(s);
+    expect(ws).toHaveLength(48);
+    const longRuns = ws.filter((w) => w.slot === 'long' && w.week < 16);
+    expect(Math.max(...longRuns.map((w) => w.prescription.totalDistanceM))).toBeGreaterThanOrEqual(30000);
+    expect(planPhase('marathon', 14, 16)).toBe('taper');
+    expect(planPhase('marathon', 15, 16)).toBe('taper');
+    expect(ws.find((w) => w.week === 16 && w.slot === 'long')!.prescription.headline).toBe('42.2 km');
+  });
+
+  it('builds a Maintain plan with no race week and supports 4-day weeks (easy2)', () => {
+    const start = '2026-12-28';
+    const s = {
+      ...defaultSettings(start),
+      startDate: start,
+      goal: 'maintain' as const,
+      weeks: 8,
+      trainingDays: { speed: 1 as const, easy: 3 as const, easy2: 4 as const, long: 6 as const },
+    };
+    const ws = generatePlan(s);
+    expect(ws).toHaveLength(32);
+    expect(ws.some((w) => w.prescription.kind === 'test')).toBe(false);
+    expect(ws.filter((w) => w.slot === 'easy2')).toHaveLength(8);
+  });
+
+  it('supports easy-pace anchor, race-distance anchor, and HR Z2 estimator', () => {
+    expect(vdotFromEasyPace(360)).toBeGreaterThan(30);
+    expect(vdotFromEasyPace(360)).toBeLessThan(65);
+    const fromEasy = effectiveVdot({ vo2max: 49.2, anchor: 'easy', easyPaceSec: 390, z2Low: 140, z2High: 155 });
+    expect(fromEasy).toBeCloseTo(vdotFromEasyPace(390), 1);
+    const from10k = effectiveVdot({ vo2max: 40, anchor: 'race', raceDistanceM: 10000, raceTimeSec: 2700, z2Low: 140, z2High: 155 });
+    expect(from10k).toBeGreaterThan(42);
+    const z2 = estimateZ2FromMaxHr(maxHrFromAge(30));
+    expect(z2.low).toBeLessThan(z2.high);
+    expect(z2.low).toBeGreaterThan(100);
   });
 });

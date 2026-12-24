@@ -176,13 +176,21 @@ export function renderSfx(name: Sfx, out: Out, t: number): number {
 const THROTTLE_MS = 40;
 const last = new Map<Sfx, number>();
 
-/** Play a UI sound. Safe no-op when audio is locked, unsupported or muted. */
+/** Play a UI sound. Unlocks audio on first gesture and plays immediately. Safe no-op when muted/unsupported. */
 export function sfx(name: Sfx): void {
   try {
     const out = liveOut();
     if (!out) {
-      // Most sfx fire from tap handlers → use the gesture to unlock for next time.
-      if (isSoundEnabled()) void unlockAudio();
+      if (!isSoundEnabled()) return;
+      void unlockAudio().then((ok) => {
+        const ready = ok ? liveOut() : null;
+        if (!ready) return;
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const prev = last.get(name);
+        if (prev !== undefined && nowMs - prev < THROTTLE_MS) return;
+        last.set(name, nowMs);
+        renderSfx(name, ready, ready.ctx.currentTime + 0.005);
+      });
       return;
     }
     const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();

@@ -12,11 +12,17 @@ export type ISODate = string;
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-/** The three training slots in a week. */
-export type Slot = 'speed' | 'easy' | 'long';
+/** Training goal supported by the plan generator. */
+export type PlanGoal = 'vo2max' | 'half' | 'marathon' | 'maintain';
 
-/** What a session actually is (a slot can host a test in week 8). */
-export type SessionKind = Slot | 'test';
+/** Macrocycle phase shown on Plan/Today badges. */
+export type PlanPhase = 'base' | 'build' | 'peak' | 'deload' | 'taper' | 'race' | 'maintain';
+
+/** The three core training slots plus optional 4th easy run per week. */
+export type Slot = 'speed' | 'easy' | 'easy2' | 'long';
+
+/** What a session actually is (a slot can host a race/test in final week). */
+export type SessionKind = 'speed' | 'easy' | 'long' | 'test';
 
 /** Visual/semantic mood for the background + accents. */
 export type Mood = 'speed' | 'easy' | 'long' | 'rest';
@@ -70,7 +76,7 @@ export interface Prescription {
   /** Short headline metric, e.g. "6 × 800 m", "40 min", "12.5 km". */
   headline: string;
   blocks: StepBlock[];
-  /** One-line "why this moves VO2 max". */
+  /** One-line coaching note ("why this session matters"). */
   why: string;
   /** Overall effort cue. */
   effort: string;
@@ -96,7 +102,7 @@ export interface CompletionLog {
 export type WorkoutStatus = 'planned' | 'completed' | 'skipped';
 
 export interface Workout extends SyncFields {
-  week: number; // 1..8
+  week: number; // 1..settings.weeks
   slot: Slot;
   /** Date the generator originally placed it on. */
   originalDate: ISODate;
@@ -121,13 +127,23 @@ export interface HolidayRange extends SyncFields {
   active: boolean;
 }
 
+export type PaceAnchor = 'race' | 'vo2' | 'easy';
+
 export interface Calibration {
   /** Watch / lab VO2 max (ml/kg/min). */
   vo2max: number;
-  /** Optional recent 5K time in seconds — overrides vo2max for pacing when set. */
+  /** Optional recent 5K time in seconds (legacy + shortcut for 5K race). */
   fiveKSec?: number;
+  /** Optional recent race distance (m): 5000, 10000, or 21097. */
+  raceDistanceM?: number;
+  /** Optional recent race finish time in seconds. */
+  raceTimeSec?: number;
   /** Optional known easy pace sec/km — overrides easy pace band centre. */
   easyPaceSec?: number;
+  /** Which fitness input drives calculated target paces. */
+  anchor?: PaceAnchor;
+  /** Current average weekly volume (km/wk) to scale safe long-run starting point. */
+  weeklyKm?: number;
   z2Low: number;
   z2High: number;
 }
@@ -135,10 +151,18 @@ export interface Calibration {
 export interface TrainingDays {
   speed: Weekday;
   easy: Weekday;
+  /** Optional 4th run per week (extra easy Zone 2 recovery). */
+  easy2?: Weekday;
   long: Weekday;
 }
 
 export interface PlanSettings extends SyncFields {
+  /** Plan goal: VO2 max, Half Marathon, Full Marathon, or Maintain. */
+  goal: PlanGoal;
+  /** Plan length in weeks (4..52). */
+  weeks: number;
+  /** Optional target race day (for Half / Full Marathon plans). */
+  raceDate?: ISODate;
   startDate: ISODate;
   trainingDays: TrainingDays;
   gymDays: Weekday[];
@@ -160,7 +184,7 @@ export interface Prefs {
   heat: HeatInput;
   /** Master switch for all UI / guided-view sounds (replaced `beeps` in schema v3). */
   sound: boolean;
-  /** Play the aloha welcome tune once per app launch (requires `sound`). */
+  /** Play the aloha welcome tune once per app launch/resume (requires `sound`). */
   welcomeTune: boolean;
   dismissedSuggestions: string[];
 }

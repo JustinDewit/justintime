@@ -76,6 +76,19 @@
   padding-top: 20px;
 }
 
+.bars.is-scroll {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 36px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+
+.bars.is-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 .bar-col {
   position: relative;
   display: grid;

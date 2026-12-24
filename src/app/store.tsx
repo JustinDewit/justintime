@@ -5,6 +5,7 @@ import {
   createInitialState,
   generatePlan,
   nowIso,
+  PLAN_GOAL_META,
   resolveAll,
   scheduleWarnings,
   todayISO,
@@ -169,7 +170,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             return old ? { ...w, status: old.status, completion: old.completion, date: old.status === 'completed' ? old.date : w.date } : w;
           });
         }
-        commit({ ...state, onboarded: true, settings: s2, workouts }, keepProgress ? 'Plan regenerated · logs kept' : 'Fresh 8-week plan generated');
+        commit(
+          { ...state, onboarded: true, settings: s2, workouts },
+          keepProgress ? `${s2.weeks}-wk ${PLAN_GOAL_META[s2.goal].short} updated · logs kept` : `Fresh ${s2.weeks}-week ${PLAN_GOAL_META[s2.goal].short} plan created!`,
+        );
       },
       replaceState: (s, label) => commit(s, label),
       resetBlank: () => {

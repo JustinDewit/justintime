@@ -1,4 +1,4 @@
-import type { Calibration, PaceRange } from './types';
+import type { Calibration, HrRange, PaceRange } from './types';
 
 /**
  * Pace / speed math (metric). Paces are seconds per km.
@@ -29,8 +29,24 @@ export function vdotFromRace(distanceM: number, timeSec: number): number {
   return vo2Cost(distanceM / tMin) / pctMaxForDuration(tMin);
 }
 
-/** Effective fitness index used for pacing. A 5K result beats a watch estimate. */
+/** Estimate VDOT from a conversational easy pace (≈ 66% VO2max), clamped 25..85. */
+export function vdotFromEasyPace(secPerKm: number): number {
+  const vMetersPerMin = 60_000 / secPerKm;
+  const vdot = vo2Cost(vMetersPerMin) / 0.66;
+  return Math.max(25, Math.min(85, Math.round(vdot * 10) / 10));
+}
+
+/** Effective fitness index used for pacing. Respects the chosen calibration anchor. */
 export function effectiveVdot(cal: Calibration): number {
+  if (cal.anchor === 'easy' && cal.easyPaceSec && cal.easyPaceSec > 180 && cal.easyPaceSec <= 720) {
+    return vdotFromEasyPace(cal.easyPaceSec);
+  }
+  if (cal.anchor === 'vo2') {
+    return cal.vo2max;
+  }
+  if (cal.raceDistanceM && cal.raceTimeSec && cal.raceTimeSec > 300 && cal.raceTimeSec < 36_000) {
+    return vdotFromRace(cal.raceDistanceM, cal.raceTimeSec);
+  }
   if (cal.fiveKSec && cal.fiveKSec > 600 && cal.fiveKSec < 3600) {
     return vdotFromRace(5000, cal.fiveKSec);
   }
@@ -52,10 +68,38 @@ export function paceRange(vdot: number, fastIntensity: number, slowIntensity: nu
 
 /** Easy band: Daniels E ≈ 62–70 % VDOT, optionally recentred on a known easy pace. */
 export function easyRange(cal: Calibration): PaceRange {
-  if (cal.easyPaceSec && cal.easyPaceSec > 180 && cal.easyPaceSec < 600) {
+  if (cal.easyPaceSec && cal.easyPaceSec > 180 && cal.easyPaceSec <= 720) {
     return { fast: Math.round(cal.easyPaceSec - 12), slow: Math.round(cal.easyPaceSec + 18) };
   }
   return paceRange(effectiveVdot(cal), 0.7, 0.62);
+}
+
+/** Lactate threshold / cruise tempo band (≈ 86.5–88.5% VDOT). */
+export function thresholdRange(vdot: number): PaceRange {
+  return paceRange(vdot, 0.885, 0.865);
+}
+
+/** Half-marathon effort band (≈ 83.5–85.5% VDOT). */
+export function halfMarathonRange(vdot: number): PaceRange {
+  return paceRange(vdot, 0.855, 0.835);
+}
+
+/** Marathon pace band (≈ 78.5–81% VDOT). */
+export function marathonRange(vdot: number): PaceRange {
+  return paceRange(vdot, 0.81, 0.785);
+}
+
+/** Tanaka formula estimate for max HR from age. */
+export function maxHrFromAge(age: number): number {
+  return Math.round(208 - 0.7 * age);
+}
+
+/** Classic aerobic Zone 2 estimate (65–75% of max HR). */
+export function estimateZ2FromMaxHr(maxHr: number): HrRange {
+  return {
+    low: Math.round(maxHr * 0.65),
+    high: Math.round(maxHr * 0.75),
+  };
 }
 
 /** sec/km → km/h */
@@ -79,6 +123,15 @@ export function formatPace(secPerKm: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** 4000 → "1:06:40", 1500 → "25:00" */
+export function formatClock(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+}
+
 /** "4:05–4:12 /km" */
 export function formatPaceRange(r: PaceRange): string {
   return r.fast === r.slow ? `${formatPace(r.fast)} /km` : `${formatPace(r.fast)}–${formatPace(r.slow)} /km`;
@@ -93,14 +146,10 @@ export function formatKmhRange(r: PaceRange): string {
 
 /** 1500 → "25:00", 4000 → "1:06:40" */
 export function formatDuration(sec: number): string {
-  const s = Math.max(0, Math.round(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+  return formatClock(sec);
 }
 
-/** "mm:ss" → seconds; returns undefined on bad input. */
+/** "mm:ss" or "h:mm:ss" → seconds; returns undefined on bad input. */
 export function parseClock(text: string): number | undefined {
   const t = text.trim();
   if (!t) return undefined;

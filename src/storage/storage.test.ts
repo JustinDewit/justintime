@@ -54,11 +54,11 @@ describe('migrations', () => {
     expect(out.prefs.welcomeTune).toBe(true);
     expect('beeps' in out.prefs).toBe(false);
   });
-  it('v2 → v3 maps beeps to sound and adds welcomeTune', () => {
+  it('v2 → v4 maps beeps to sound, adds welcomeTune, and backfills goal/weeks/anchor', () => {
     const s = createInitialState(defaultSettings('2026-12-24'));
     const { sound: _s, welcomeTune: _w, ...prefsV2 } = s.prefs;
     const off = migrate({ ...s, schemaVersion: 2, prefs: { ...prefsV2, beeps: false } });
-    expect(off.schemaVersion).toBe(3);
+    expect(off.schemaVersion).toBe(SCHEMA_VERSION);
     expect(off.prefs.sound).toBe(false);
     expect(off.prefs.welcomeTune).toBe(true);
     expect('beeps' in off.prefs).toBe(false);
@@ -66,6 +66,20 @@ describe('migrations', () => {
     const missing = migrate({ ...s, schemaVersion: 2, prefs: { ...prefsV2 } });
     expect(missing.prefs.sound).toBe(true);
     expect(missing.prefs.welcomeTune).toBe(true);
+  });
+  it('v3 → v4 backfills goal, weeks and calibration anchor', () => {
+    const s = createInitialState(defaultSettings('2026-12-24'));
+    const { goal: _g, weeks: _wk, ...settingsV3 } = s.settings;
+    const { anchor: _a, ...calV3 } = s.settings.calibration;
+    const out = migrate({
+      ...s,
+      schemaVersion: 3,
+      settings: { ...settingsV3, calibration: { ...calV3, fiveKSec: 1200 } },
+    });
+    expect(out.schemaVersion).toBe(4);
+    expect(out.settings.goal).toBe('vo2max');
+    expect(out.settings.weeks).toBe(8);
+    expect(out.settings.calibration.anchor).toBe('race');
   });
   it('rejects newer schema versions and garbage', () => {
     expect(() => migrate({ schemaVersion: 999 })).toThrow(MigrationError);

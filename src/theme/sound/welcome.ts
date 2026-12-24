@@ -209,6 +209,17 @@ export function scheduleWelcomeTune(out: Out, t0: number, seed = 808): WelcomeHa
 let started = false;
 let allowed = true;
 let current: { handle: WelcomeHandle; done: Promise<void>; resolve: () => void; timer: number } | null = null;
+const stateListeners = new Set<() => void>();
+
+function emitState(): void {
+  stateListeners.forEach((fn) => fn());
+}
+
+/** Subscribe to changes in `welcomeTuneStarted()`. Returns unsubscribe. */
+export function onWelcomeStateChange(fn: () => void): () => void {
+  stateListeners.add(fn);
+  return () => stateListeners.delete(fn);
+}
 
 /** Gate used by `useWelcomeTune(enabled)` so other callers (e.g. the splash) respect the pref. */
 export function setWelcomeTuneAllowed(on: boolean): void {
@@ -216,13 +227,19 @@ export function setWelcomeTuneAllowed(on: boolean): void {
   if (!on) stopWelcomeTune();
 }
 
-/** True once the tune has started this launch. */
+/** Allow the welcome tune to greet the user again (e.g. returning to the PWA from background). */
+export function resetWelcomeTune(): void {
+  started = false;
+  emitState();
+}
+
+/** True once the tune has started this launch/resume. */
 export function welcomeTuneStarted(): boolean {
   return started;
 }
 
 /**
- * Play the welcome tune. Idempotent per app launch: further calls return the in-flight promise
+ * Play the welcome tune. Idempotent per launch/resume: further calls return the in-flight promise
  * (so the splash's "Tap to start" and the first-gesture hook never double-play).
  * `force` replays it (e.g. a "preview" button). Resolves when it finishes or is stopped.
  */
@@ -230,12 +247,13 @@ export async function playWelcomeTune(opts: { force?: boolean } = {}): Promise<v
   if (!opts.force && (started || !allowed)) return current?.done;
   if (!isSoundEnabled()) return;
   if (!isAudioUnlocked()) {
-    await Promise.race([unlockAudio(), new Promise((r) => setTimeout(r, 400))]);
+    await Promise.race([unlockAudio(), new Promise<boolean>((r) => setTimeout(() => r(false), 600))]);
   }
   if (!opts.force && started) return current?.done; // another caller won the race
   const out = liveOut();
   if (!out) return; // still locked — a later gesture can try again
   started = true;
+  emitState();
   stopWelcomeTune(0.15);
   const handle = scheduleWelcomeTune(out, out.ctx.currentTime + 0.06);
   let resolve!: () => void;

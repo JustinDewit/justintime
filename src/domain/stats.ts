@@ -47,8 +47,9 @@ export function computeStreak(rs: ResolvedWorkout[], today: ISODate): number {
   return streak;
 }
 
-export function computeStats(rs: ResolvedWorkout[], today: ISODate, start: ISODate): Stats {
-  const weeks: WeekStat[] = Array.from({ length: PLAN_WEEKS }, (_, i) => ({
+export function computeStats(rs: ResolvedWorkout[], today: ISODate, start: ISODate, totalWeeks = PLAN_WEEKS): Stats {
+  const count = Math.max(1, totalWeeks);
+  const weeks: WeekStat[] = Array.from({ length: count }, (_, i) => ({
     week: i + 1,
     targetKm: 0,
     doneKm: 0,
@@ -59,7 +60,7 @@ export function computeStats(rs: ResolvedWorkout[], today: ISODate, start: ISODa
   }));
   let totalKm = 0;
   for (const r of rs) {
-    const wk = Math.min(Math.max(planWeekOf(start, r.workout.date), 1), PLAN_WEEKS);
+    const wk = Math.min(Math.max(planWeekOf(start, r.workout.date), 1), count);
     const ws = weeks[wk - 1];
     ws.planned++;
     if (r.effectiveStatus !== 'paused' && r.effectiveStatus !== 'skipped') ws.targetKm += r.prescription.totalDistanceM / 1000;

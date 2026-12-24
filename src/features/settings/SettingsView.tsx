@@ -3,8 +3,10 @@ import { useRef } from 'react';
 import { usePwa } from '../../app/pwa';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
+import { RunnerAvatar, type AvatarVariant } from '../../components/RunnerAvatar';
 import { Switch } from '../../components/controls';
 import { WEEKDAY_SHORT, formatShort } from '../../domain/dates';
+import { PLAN_GOAL_META } from '../../domain/plan';
 import { buildIcs } from '../../integrations/calendar/icsExport';
 import { deliverFile } from '../../lib/deliver';
 import { exportBackup, importBackupFile, persistLabel, seedDemoWeek4 } from '../../storage';
@@ -12,6 +14,15 @@ import { ArtGallery, Calendar, CoconutDrink, Compass, ShaveIce, Sun, Tiki, Ukule
 import { playWelcomeTune, sfx, unlockAudio } from '../../theme/sound';
 import { HeatAdjuster } from '../workout-detail/HeatAdjuster';
 import './settings.css';
+
+const AVATAR_LIST: { v: AvatarVariant; label: string }[] = [
+  { v: 'welcome', label: 'Welcome' },
+  { v: 'speed', label: 'Hard Run' },
+  { v: 'easy', label: 'Easy Run' },
+  { v: 'long', label: 'Long Run' },
+  { v: 'rest', label: 'Rest Day' },
+  { v: 'celebrate', label: 'Celebrate' },
+];
 
 export function SettingsView() {
   const { state, setPrefs, persist, resolved, replaceState, resetBlank, notify, today } = useStore();
@@ -47,13 +58,26 @@ export function SettingsView() {
         </h2>
         <dl className="kv num">
           <div>
+            <dt>Goal</dt>
+            <dd>
+              {PLAN_GOAL_META[s.goal ?? 'vo2max'].label} · {s.weeks ?? 8} wks
+            </dd>
+          </div>
+          {s.raceDate && (
+            <div>
+              <dt>Race day</dt>
+              <dd>{formatShort(s.raceDate)}</dd>
+            </div>
+          )}
+          <div>
             <dt>Start</dt>
             <dd>{formatShort(s.startDate)}</dd>
           </div>
           <div>
             <dt>Days</dt>
             <dd>
-              Speed {WEEKDAY_SHORT[s.trainingDays.speed]} · Easy {WEEKDAY_SHORT[s.trainingDays.easy]} · Long {WEEKDAY_SHORT[s.trainingDays.long]}
+              {WEEKDAY_SHORT[s.trainingDays.speed]} · {WEEKDAY_SHORT[s.trainingDays.easy]}
+              {s.trainingDays.easy2 ? ` · ${WEEKDAY_SHORT[s.trainingDays.easy2]}` : ''} · {WEEKDAY_SHORT[s.trainingDays.long]}
             </dd>
           </div>
           <div>
@@ -142,11 +166,11 @@ export function SettingsView() {
           className="btn sm block"
           onClick={() => {
             sfx('export');
-            void deliverFile(buildIcs(resolved), 'justintime-8-week-plan.ics', 'text/calendar');
+            void deliverFile(buildIcs(resolved), `justintime-${s.goal ?? 'vo2max'}-${s.weeks ?? 8}wk.ics`, 'text/calendar');
           }}
           id="set-ics"
         >
-          <Calendar size={16} /> Full 8-week plan .ics
+          <Calendar size={16} /> Full {s.weeks ?? 8}-week plan .ics
         </button>
         <p className="small muted">Backups share straight to Drive/Files on Android; desktop downloads a file. Data never leaves your device otherwise.</p>
       </section>
@@ -184,11 +208,23 @@ export function SettingsView() {
       <details className="hud set-sec dev">
         <summary id="art-gallery-toggle">
           <span className="eyebrow">
-            <Tiki size={18} /> Island sticker gallery
+            <Tiki size={18} /> Runner avatars &amp; sticker gallery
           </span>
           <ChevronDown size={16} />
         </summary>
         <div className="dev-body">
+          <span className="eyebrow">Animated Maui runner avatars</span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px 6px', justifyItems: 'center', padding: '6px 0 10px' }}>
+            {AVATAR_LIST.map((a) => (
+              <div key={a.v} style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
+                <RunnerAvatar variant={a.v} size="md" />
+                <span className="small" style={{ fontWeight: 700, color: 'var(--ink-2)' }}>
+                  {a.label}
+                </span>
+              </div>
+            ))}
+          </div>
+          <span className="eyebrow">Tropical stickers</span>
           <ArtGallery />
         </div>
       </details>

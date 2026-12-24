@@ -33,6 +33,26 @@ export const MIGRATIONS: Record<number, Step> = {
     const welcomeTune = typeof rest.welcomeTune === 'boolean' ? rest.welcomeTune : true;
     return { ...s, prefs: { ...defaultPrefs(), ...rest, sound, welcomeTune }, schemaVersion: 3 };
   },
+  // v3 → v4: multi-goal plans (`goal`, `weeks`) and calibration `anchor`.
+  3: (s) => {
+    const settings = ((s.settings as Raw) ?? {}) as Raw;
+    const cal = ((settings.calibration as Raw) ?? {}) as Raw;
+    const workouts = Array.isArray(s.workouts) ? (s.workouts as Raw[]) : [];
+    const maxWeek = workouts.reduce((m, w) => (typeof w.week === 'number' && w.week > m ? w.week : m), 8);
+    const goal = typeof settings.goal === 'string' ? settings.goal : 'vo2max';
+    const weeks = typeof settings.weeks === 'number' && settings.weeks >= 4 ? settings.weeks : maxWeek;
+    const anchor = typeof cal.anchor === 'string' ? cal.anchor : cal.fiveKSec ? 'race' : 'vo2';
+    return {
+      ...s,
+      settings: {
+        ...settings,
+        goal,
+        weeks,
+        calibration: { ...cal, anchor },
+      },
+      schemaVersion: 4,
+    };
+  },
 };
 
 export class MigrationError extends Error {}

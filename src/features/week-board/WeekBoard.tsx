@@ -4,16 +4,19 @@ import {
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
+  closestCenter,
+  pointerWithin,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { GripVertical, Lock, MoreHorizontal, TriangleAlert } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
 import { KindGlyph, StatusChip, kindClass } from '../../components/workoutBits';
@@ -26,22 +29,36 @@ import { CoconutDrink, Hammock, Kettlebell } from '../../theme/art';
 import { sfx } from '../../theme/sound';
 import { useScheduleActions } from './useScheduleActions';
 
+/** Pointer-first collision so dropping inside any day row works reliably on mobile & desktop. */
+const collision: CollisionDetection = (args) => {
+  const hits = pointerWithin(args);
+  return hits.length > 0 ? hits : closestCenter(args);
+};
+
 /**
- * Drag-and-drop week board.
- * Touch: 120 ms press-and-hold on the grip handle (touch-action: none) starts a
- * drag; the rest of the card scrolls normally, so dragging never fights scroll.
+ * Bulletproof drag-and-drop week board:
+ *  - Grab the visible grip handle (`[data-drag-handle]`) for INSTANT 0ms drag.
+ *  - OR press-and-hold anywhere on an uncompleted workout card (180ms touch / 6px mouse).
+ *  - Coconut `…` button sits outside the draggable zone so taps never fight dragging.
  */
 export function WeekBoard({ week }: { week: number }) {
   const { state, resolved } = useStore();
   const { placeOn } = useScheduleActions();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overDate, setOverDate] = useState<ISODate | null>(null);
+  const justDragged = useRef(false);
   const dates = planWeekDates(state.settings.startDate, week);
-  const nextDates = planWeekDates(state.settings.startDate, week + 1);
+  const totalWeeks = state.settings.weeks ?? 8;
+  const hasNextWeek = week < totalWeeks;
+  const nextDates = hasNextWeek ? planWeekDates(state.settings.startDate, week + 1) : [];
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 8 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 180, tolerance: 12 },
+      bypassActivationConstraint: ({ event }) =>
+        Boolean((event.target as Element | null)?.closest?.('[data-drag-handle]')),
+    }),
     useSensor(KeyboardSensor),
   );
 
@@ -51,7 +68,14 @@ export function WeekBoard({ week }: { week: number }) {
     [activeId, overDate, resolved, state.settings.gymDays, active],
   );
 
+  const clearJustDragged = () => {
+    window.setTimeout(() => {
+      justDragged.current = false;
+    }, 120);
+  };
+
   const onStart = (e: DragStartEvent) => {
+    justDragged.current = true;
     setActiveId(String(e.active.id));
     sfx('pickup');
     navigator.vibrate?.(12);
@@ -60,7 +84,7 @@ export function WeekBoard({ week }: { week: number }) {
   const onEnd = (e: DragEndEvent) => {
     const id = String(e.active.id);
     const date = e.over?.data.current?.date as ISODate | undefined;
-    if (date) {
+    if (date && active?.workout.date !== date) {
       const warns = previewMove(resolved, id, date, state.settings.gymDays);
       sfx('drop');
       if (warns.length > 0) sfx('warn');
@@ -68,34 +92,54 @@ export function WeekBoard({ week }: { week: number }) {
     }
     setActiveId(null);
     setOverDate(null);
+    clearJustDragged();
   };
   const onCancel = () => {
     setActiveId(null);
     setOverDate(null);
+    clearJustDragged();
   };
 
   return (
-    <DndContext sensors={sensors} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={onCancel}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={collision}
+      autoScroll={{ threshold: { x: 0, y: 0.15 } }}
+      onDragStart={onStart}
+      onDragOver={onOver}
+      onDragEnd={onEnd}
+      onDragCancel={onCancel}
+    >
       <div className={`board${activeId ? ' is-dragging' : ''}`}>
-        {dates.map((d) => (
-          <DayRow key={d} date={d} warn={overDate === d && preview.length > 0}>
-            {resolved
-              .filter((r) => r.workout.date === d)
-              .map((r) => (
-                <WorkoutCard key={r.workout.id} r={r} />
+        {dates.map((d) => {
+          const dayRuns = resolved.filter((r) => r.workout.date === d);
+          const hasOpen = dayRuns.some((r) => r.workout.status !== 'completed' && r.workout.id !== activeId);
+          return (
+            <DayRow
+              key={d}
+              date={d}
+              warn={overDate === d && preview.length > 0}
+              dragging={Boolean(activeId)}
+              canSwap={hasOpen}
+            >
+              {dayRuns.map((r) => (
+                <WorkoutCard key={r.workout.id} r={r} wasDragging={() => justDragged.current} />
               ))}
-          </DayRow>
-        ))}
-        <div className={`next-rail${activeId ? ' show' : ''}`} aria-label="Drop onto next week">
-          <span className="eyebrow">Next week ▸</span>
-          <div className="next-cells">
-            {nextDates.map((d) => (
-              <NextCell key={d} date={d} warn={overDate === d && preview.length > 0} />
-            ))}
+            </DayRow>
+          );
+        })}
+        {hasNextWeek && (
+          <div className={`next-rail${activeId ? ' show' : ''}`} aria-label="Drop onto next week">
+            <span className="eyebrow">Next week ▸</span>
+            <div className="next-cells">
+              {nextDates.map((d) => (
+                <NextCell key={d} date={d} warn={overDate === d && preview.length > 0} />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
-      <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2,0.8,0.2,1)' }}>
+      <DragOverlay zIndex={100} dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2,0.8,0.2,1)' }}>
         {active ? (
           <div className="drag-ghost-wrap">
             <CardBody r={active} ghost />
@@ -111,7 +155,19 @@ export function WeekBoard({ week }: { week: number }) {
   );
 }
 
-function DayRow({ date, warn, children }: { date: ISODate; warn: boolean; children: ReactNode }) {
+function DayRow({
+  date,
+  warn,
+  dragging,
+  canSwap,
+  children,
+}: {
+  date: ISODate;
+  warn: boolean;
+  dragging: boolean;
+  canSwap: boolean;
+  children: ReactNode;
+}) {
   const { state, today } = useStore();
   const { setNodeRef, isOver } = useDroppable({ id: `day:${date}`, data: { date } });
   const gym = state.settings.gymDays.includes(weekday(date));
@@ -120,7 +176,7 @@ function DayRow({ date, warn, children }: { date: ISODate; warn: boolean; childr
   return (
     <section
       ref={setNodeRef}
-      className={`day-row${isOver ? ' over' : ''}${warn ? ' warn' : ''}${date === today ? ' is-today' : ''}${date < today ? ' is-past' : ''}`}
+      className={`day-row${isOver ? ' over' : ''}${warn ? ' warn' : ''}${dragging ? ' drop-ready' : ''}${date === today ? ' is-today' : ''}${date < today ? ' is-past' : ''}`}
       aria-label={`${WEEKDAY_SHORT[weekday(date)]} ${formatDayMonth(date)}`}
       id={`row-${date}`}
     >
@@ -144,9 +200,12 @@ function DayRow({ date, warn, children }: { date: ISODate; warn: boolean; childr
             )}
           </div>
         )}
+        {isOver && dragging && (
+          <span className={`drop-pill${warn ? ' warn' : ''}`}>{canSwap ? 'Drop to swap' : 'Drop here to move'}</span>
+        )}
         {empty ? (
           <div className="day-empty">
-            <Hammock size={20} /> Rest · Aloha
+            <Hammock size={20} /> {dragging && isOver ? 'Move here' : 'Rest · Aloha'}
           </div>
         ) : (
           children
@@ -166,7 +225,7 @@ function NextCell({ date, warn }: { date: ISODate; warn: boolean }) {
   );
 }
 
-function WorkoutCard({ r }: { r: ResolvedWorkout }) {
+function WorkoutCard({ r, wasDragging }: { r: ResolvedWorkout; wasDragging: () => boolean }) {
   const { warnings } = useStore();
   const { openDetail, openActions } = useUi();
   const canDrag = r.workout.status !== 'completed';
@@ -175,19 +234,41 @@ function WorkoutCard({ r }: { r: ResolvedWorkout }) {
   return (
     <article ref={setNodeRef} className={`wcard-wrap${isDragging ? ' dragging' : ''}`}>
       <div className="wcard-row">
-        {canDrag ? (
-          <button className="drag-handle" {...listeners} {...attributes} aria-label={`Drag ${r.prescription.title} to another day`} id={`drag-${r.workout.id}`}>
-            <GripVertical size={18} />
+        <div
+          className={`wcard-draggable${canDrag ? ' can-drag' : ''}`}
+          {...(canDrag ? listeners : {})}
+          {...(canDrag ? attributes : {})}
+          onContextMenu={(e) => {
+            if (canDrag) e.preventDefault();
+          }}
+        >
+          {canDrag ? (
+            <span className="drag-handle" data-drag-handle="true" aria-hidden="true">
+              <GripVertical size={20} />
+            </span>
+          ) : (
+            <span className="drag-handle locked" aria-hidden="true">
+              <Lock size={14} />
+            </span>
+          )}
+          <button
+            type="button"
+            className="wcard-main"
+            onClick={() => {
+              if (!wasDragging()) openDetail(r.workout.id);
+            }}
+            id={`card-${r.workout.id}`}
+          >
+            <CardBody r={r} />
           </button>
-        ) : (
-          <span className="drag-handle locked" aria-hidden="true">
-            <Lock size={14} />
-          </span>
-        )}
-        <button className="wcard-main" onClick={() => openDetail(r.workout.id)} id={`card-${r.workout.id}`}>
-          <CardBody r={r} />
-        </button>
-        <button className="icon-btn coco wcard-more" onClick={() => openActions(r.workout.id)} aria-label={`Actions for ${r.prescription.title}`} id={`more-${r.workout.id}`}>
+        </div>
+        <button
+          type="button"
+          className="icon-btn coco wcard-more"
+          onClick={() => openActions(r.workout.id)}
+          aria-label={`Actions for ${r.prescription.title}`}
+          id={`more-${r.workout.id}`}
+        >
           <MoreHorizontal size={18} />
         </button>
       </div>

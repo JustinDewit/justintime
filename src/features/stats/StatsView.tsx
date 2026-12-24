@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
+import { RunnerAvatar } from '../../components/RunnerAvatar';
 import { WaterColumn } from '../../components/Water';
 import { KindGlyph } from '../../components/workoutBits';
 import { formatShort, planWeekOf } from '../../domain/dates';
 import { computeStats } from '../../domain/stats';
-import { Fire, Flipflops, Footprints, Hammock, Pineapple, Shaka, Surfboard } from '../../theme/art';
+import { Fire, Flipflops, Footprints, Hammock, Shaka, Surfboard } from '../../theme/art';
 import './stats.css';
 
 const FEEL = { easy: 'Too easy', right: 'Just right', hard: 'Too hard' } as const;
@@ -13,20 +14,22 @@ const FEEL = { easy: 'Too easy', right: 'Just right', hard: 'Too hard' } as cons
 export function StatsView() {
   const { state, resolved, today } = useStore();
   const { openDetail } = useUi();
-  const st = computeStats(resolved, today, state.settings.startDate);
+  const totalWeeks = state.settings.weeks ?? 8;
+  const st = computeStats(resolved, today, state.settings.startDate, totalWeeks);
   const currentWeek = planWeekOf(state.settings.startDate, today);
   const maxKm = Math.max(...st.weeks.map((w) => Math.max(w.targetKm, w.doneKm)), 1);
+  const scrollable = totalWeeks > 8;
   const log = resolved.filter((r) => r.effectiveStatus === 'completed').sort((a, b) => (a.workout.date < b.workout.date ? 1 : -1));
 
   return (
     <div className="view stats-view">
       <h1 className="view-title rise">
-        <Pineapple size={34} className="sticker" /> Island Stats
+        <RunnerAvatar variant={st.completed > 0 ? 'celebrate' : 'welcome'} size="sm" /> Island Stats
       </h1>
       <div className="stat-grid rise">
         <Stat icon={<Fire size={20} />} label="Streak" value={st.streak} unit="runs" hot />
         <Stat icon={<Footprints size={20} />} label="Total" value={st.totalKm} unit="km" />
-        <Stat icon={<Shaka size={20} />} label="Done" value={st.completed} unit="/ 24" />
+        <Stat icon={<Shaka size={20} />} label="Done" value={st.completed} unit={`/ ${state.workouts.length}`} />
         <Stat icon={<Flipflops size={20} />} label="Skipped" value={st.skipped} />
         <Stat icon={<Hammock size={20} />} label="Holiday" value={st.paused} unit="paused" />
         <Stat icon={<Surfboard size={20} />} label="VO2 base" value={state.settings.calibration.vo2max} />
@@ -34,9 +37,9 @@ export function StatsView() {
 
       <section className="hud weeks-chart" aria-labelledby="wk-h">
         <h2 id="wk-h" className="eyebrow">
-          Weekly km · tide gauge
+          Weekly km · tide gauge ({totalWeeks} wks)
         </h2>
-        <div className="bars" role="list">
+        <div className={`bars${scrollable ? ' is-scroll' : ''}`} role="list">
           {st.weeks.map((w) => (
             <div key={w.week} className={`bar-col${w.week === currentWeek ? ' now' : ''}`} role="listitem" aria-label={`Week ${w.week}: ${w.doneKm} of ${w.targetKm} km`}>
               <div className="bar-track">

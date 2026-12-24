@@ -17,7 +17,7 @@ import { WorkoutDetail } from '../features/workout-detail/WorkoutDetail';
 import { Hibiscus, Pineapple, Sun, Surfboard, Ukulele } from '../theme/art';
 import { IslandScene } from '../theme/IslandScene';
 import { MOODS } from '../theme/moods';
-import { sfx, useSoundPrefsSync, useWelcomeTune } from '../theme/sound';
+import { sfx, useGlobalAudioUnlock, useSoundPrefsSync, useWelcomeTune } from '../theme/sound';
 import type { Mood } from '../domain/types';
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
@@ -32,13 +32,17 @@ function useReducedMotion(): boolean {
 }
 
 export function App() {
-  const { state, resolved, today, byId } = useStore();
+  const { state, resolved, today, byId, notify } = useStore();
   const { tab, setTab, detailId, hudId } = useUi();
   const pwa = usePwa();
   const reduced = useReducedMotion();
 
   useSoundPrefsSync();
-  useWelcomeTune(state.onboarded && state.prefs.welcomeTune && state.prefs.sound);
+  useGlobalAudioUnlock(state.prefs.sound);
+  useWelcomeTune(state.prefs.welcomeTune && state.prefs.sound, {
+    suppressResume: Boolean(hudId),
+    onWelcomeBack: () => notify('Aloha! Welcome back 🤙'),
+  });
 
   // Mood: the open workout wins, else today's session, else rest.
   const focus = (hudId && byId.get(hudId)) || (detailId && byId.get(detailId)) || resolved.find((r) => r.workout.date === today && r.effectiveStatus !== 'skipped');

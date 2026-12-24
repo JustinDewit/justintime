@@ -9,7 +9,7 @@ import { makeReverb, type Out } from './synth';
  *  - Global mute via `setSoundEnabled` (synced from `prefs.sound`).
  */
 
-const MASTER_GAIN = 0.5;
+const MASTER_GAIN = 0.62;
 
 /** Build the master bus on any context (also used by offline renders in tests). */
 export function createMasterChain(ctx: BaseAudioContext, destination: AudioNode, gain = MASTER_GAIN): Out & { master: GainNode } {
