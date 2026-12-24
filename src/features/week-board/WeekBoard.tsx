@@ -12,7 +12,7 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { Dumbbell, GripVertical, Lock, MoreHorizontal, Plane, TriangleAlert } from 'lucide-react';
+import { GripVertical, Lock, MoreHorizontal, TriangleAlert } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
@@ -22,6 +22,8 @@ import { formatKmhRange, formatPaceRange } from '../../domain/pace';
 import { holidayFor, type ResolvedWorkout } from '../../domain/resolve';
 import { previewMove } from '../../domain/warnings';
 import type { ISODate } from '../../domain/types';
+import { CoconutDrink, Hammock, Kettlebell } from '../../theme/art';
+import { sfx } from '../../theme/sound';
 import { useScheduleActions } from './useScheduleActions';
 
 /**
@@ -51,12 +53,19 @@ export function WeekBoard({ week }: { week: number }) {
 
   const onStart = (e: DragStartEvent) => {
     setActiveId(String(e.active.id));
+    sfx('pickup');
     navigator.vibrate?.(12);
   };
   const onOver = (e: DragOverEvent) => setOverDate((e.over?.data.current?.date as ISODate | undefined) ?? null);
   const onEnd = (e: DragEndEvent) => {
+    const id = String(e.active.id);
     const date = e.over?.data.current?.date as ISODate | undefined;
-    if (date) placeOn(String(e.active.id), date);
+    if (date) {
+      const warns = previewMove(resolved, id, date, state.settings.gymDays);
+      sfx('drop');
+      if (warns.length > 0) sfx('warn');
+      placeOn(id, date);
+    }
     setActiveId(null);
     setOverDate(null);
   };
@@ -125,17 +134,23 @@ function DayRow({ date, warn, children }: { date: ISODate; warn: boolean; childr
           <div className="day-badges">
             {gym && (
               <span className="chip warn">
-                <Dumbbell size={11} /> Gym
+                <Kettlebell size={14} /> Gym
               </span>
             )}
             {hol && (
               <span className="chip accent">
-                <Plane size={11} /> {hol.mode === 'break' ? 'Break' : 'Easy only'}
+                <CoconutDrink size={14} /> {hol.mode === 'break' ? 'Break' : 'Easy only'}
               </span>
             )}
           </div>
         )}
-        {empty ? <div className="day-empty">Rest</div> : children}
+        {empty ? (
+          <div className="day-empty">
+            <Hammock size={20} /> Rest · Aloha
+          </div>
+        ) : (
+          children
+        )}
       </div>
     </section>
   );
@@ -172,8 +187,8 @@ function WorkoutCard({ r }: { r: ResolvedWorkout }) {
         <button className="wcard-main" onClick={() => openDetail(r.workout.id)} id={`card-${r.workout.id}`}>
           <CardBody r={r} />
         </button>
-        <button className="icon-btn wcard-more" onClick={() => openActions(r.workout.id)} aria-label={`Actions for ${r.prescription.title}`} id={`more-${r.workout.id}`}>
-          <MoreHorizontal size={20} />
+        <button className="icon-btn coco wcard-more" onClick={() => openActions(r.workout.id)} aria-label={`Actions for ${r.prescription.title}`} id={`more-${r.workout.id}`}>
+          <MoreHorizontal size={18} />
         </button>
       </div>
       {warns.length > 0 && r.effectiveStatus === 'planned' && (

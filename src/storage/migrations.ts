@@ -25,6 +25,14 @@ export const MIGRATIONS: Record<number, Step> = {
       schemaVersion: 2,
     };
   },
+  // v2 → v3: `beeps` became the master `sound` switch; new `welcomeTune` pref.
+  2: (s) => {
+    const prev = ((s.prefs as Raw) ?? {}) as Raw;
+    const { beeps, ...rest } = prev;
+    const sound = typeof beeps === 'boolean' ? beeps : typeof rest.sound === 'boolean' ? rest.sound : true;
+    const welcomeTune = typeof rest.welcomeTune === 'boolean' ? rest.welcomeTune : true;
+    return { ...s, prefs: { ...defaultPrefs(), ...rest, sound, welcomeTune }, schemaVersion: 3 };
+  },
 };
 
 export class MigrationError extends Error {}

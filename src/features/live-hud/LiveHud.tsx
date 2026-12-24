@@ -14,10 +14,13 @@ import {
   type TimerState,
 } from '../../domain/hud';
 import { formatDistance, formatDuration, formatKmhRange, formatPaceRange } from '../../domain/pace';
-import { kindClass } from '../../components/workoutBits';
+import { WaterBar } from '../../components/Water';
+import { KindArt, kindClass } from '../../components/workoutBits';
 import { heatDefaultOn } from '../../domain/heat';
 import { resolveWorkout } from '../../domain/resolve';
-import { beep, transitionChime, unlockAudio } from './beep';
+import { Shaka } from '../../theme/art';
+import { unlockAudio } from './beep';
+import { sfx } from '../../theme/sound';
 import { useWakeLock } from './useWakeLock';
 import './live-hud.css';
 
@@ -48,8 +51,9 @@ export function LiveHud() {
   const [now, setNow] = useState(Date.now());
   const lastPip = useRef<number>(-1);
   const lastIndex = useRef(0);
+  const finishedCue = useRef(false);
   const wake = useWakeLock(!!r);
-  const beeps = state.prefs.beeps;
+  const beeps = state.prefs.sound;
 
   useEffect(() => {
     if (!timer) return;
@@ -68,13 +72,17 @@ export function LiveHud() {
     if (caught.index !== lastIndex.current) {
       lastIndex.current = caught.index;
       lastPip.current = -1;
-      if (beeps) transitionChime();
+      if (beeps) sfx('stepChange');
       navigator.vibrate?.([60, 60, 60]);
     }
     const rem = Math.ceil(remainingSec(caught, steps[caught.index], now));
     if (rem <= 3 && rem > 0 && rem !== lastPip.current) {
       lastPip.current = rem;
-      if (beeps) beep(1040, 90);
+      if (beeps) sfx('countdown');
+    }
+    if (caught.index === steps.length - 1 && rem <= 0 && !finishedCue.current) {
+      finishedCue.current = true;
+      if (beeps) sfx('finish');
     }
   }, [now, timer, steps, beeps]);
 
@@ -98,8 +106,9 @@ export function LiveHud() {
   const start = () => {
     unlockAudio();
     lastIndex.current = 0;
+    finishedCue.current = false;
     setTimer(startTimer(Date.now()));
-    if (beeps) transitionChime();
+    if (beeps) sfx('stepChange');
   };
   const go = (i: number) => {
     if (!timer || i < 0 || i >= steps.length) return;
@@ -108,6 +117,7 @@ export function LiveHud() {
   };
   const togglePause = () => {
     if (!timer) return;
+    sfx(timer.pausedAt === null ? 'pause' : 'resume');
     setTimer(timer.pausedAt === null ? pauseTimer(timer, Date.now()) : resumeTimer(timer, Date.now()));
   };
 
@@ -118,13 +128,16 @@ export function LiveHud() {
           <X size={24} />
         </button>
         <div className="hud-title">
-          <span className="eyebrow">{r.prescription.title}</span>
+          <span className="hud-title-row">
+            <KindArt kind={kind} size={24} className="sticker" />
+            <span className="eyebrow">{r.prescription.title}</span>
+          </span>
           <span className={`hud-wake ${wake}`}>
             {wake === 'active' ? <Sun size={12} /> : <SunDim size={12} />}
             {wake === 'active' ? 'Screen awake' : wake === 'unsupported' ? 'Wake lock unsupported — keep screen on manually' : wake === 'denied' ? 'Wake lock blocked' : 'Wake lock idle'}
           </span>
         </div>
-        <button className="icon-btn" onClick={() => setPrefs({ beeps: !beeps })} aria-label={beeps ? 'Mute beeps' : 'Enable beeps'} id="hud-beeps">
+        <button className="icon-btn" onClick={() => setPrefs({ sound: !beeps })} aria-label={beeps ? 'Mute sounds' : 'Enable sounds'} id="hud-beeps">
           {beeps ? <Volume2 size={22} /> : <VolumeX size={22} />}
         </button>
       </header>
@@ -135,18 +148,20 @@ export function LiveHud() {
       </div>
 
       <section className="hud-banner" aria-live="polite">
-        <div className="hud-kind">{finished ? 'Done' : KIND_BANNER[step.kind]}</div>
-        <div className="hud-steplabel">
-          {step.label}
-          {step.repLabel && <span className="num"> · {step.repLabel}</span>}
-        </div>
+        <div className="hud-kind">{finished ? 'Shaka!' : KIND_BANNER[step.kind]}</div>
+        {(step.label !== KIND_BANNER[step.kind] || step.repLabel) && (
+          <div className="hud-steplabel">
+            {step.label}
+            {step.repLabel && <span className="num"> · {step.repLabel}</span>}
+          </div>
+        )}
       </section>
 
       <div className="hud-timer num" aria-label="Time remaining">
         {finished ? '00:00' : formatDuration(rem).padStart(5, '0')}
       </div>
       <div className="hud-progress">
-        <span style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress))})` }} />
+        <WaterBar value={progress} height={22} label="Step progress" />
       </div>
       {step.distanceM && <div className="hud-dist num">{formatDistance(step.distanceM)} · time est. at target speed</div>}
 
@@ -176,18 +191,20 @@ export function LiveHud() {
             <span className="num">{next.distanceM ? formatDistance(next.distanceM) : formatDuration(next.durationSec)}</span>
           </span>
         ) : (
-          <span>Finish 🏁</span>
+          <span className="hud-finish">
+            Finish <Shaka size={20} />
+          </span>
         )}
       </div>
 
       <footer className="hud-controls">
         {!timer ? (
-          <button className="btn primary hud-start" onClick={start} id="hud-start">
+          <button className="btn pineapple hud-start" onClick={start} id="hud-start">
             <Play size={22} /> Start
           </button>
         ) : finished ? (
           <button
-            className="btn primary hud-start"
+            className="btn coconut hud-start"
             onClick={() => {
               const id = r.workout.id;
               close();
@@ -195,7 +212,7 @@ export function LiveHud() {
             }}
             id="hud-log"
           >
-            Log completion
+            <Shaka size={22} /> Log completion
           </button>
         ) : (
           <>

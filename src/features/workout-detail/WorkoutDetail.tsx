@@ -1,4 +1,4 @@
-import { CheckCircle2, MoreHorizontal, Play, Plane, Shuffle, TriangleAlert, Undo2 } from 'lucide-react';
+import { CheckCircle2, MoreHorizontal, Play, Shuffle, TriangleAlert, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
@@ -9,6 +9,7 @@ import { formatShort } from '../../domain/dates';
 import { heatDefaultOn, heatSlowdown } from '../../domain/heat';
 import { formatDistance, formatDuration } from '../../domain/pace';
 import { resolveWorkout } from '../../domain/resolve';
+import { CoconutDrink, Hibiscus } from '../../theme/art';
 import { GarminPanel } from './GarminPanel';
 import { HeatAdjuster } from './HeatAdjuster';
 import { StepsTimeline } from './StepsTimeline';
@@ -58,22 +59,22 @@ export function WorkoutDetail() {
 
         {r.holiday === 'easy' && (
           <p className="detail-flag">
-            <Plane size={14} /> Holiday mode: converted to an easy Zone 2 run. Turn the range off to restore the original.
+            <CoconutDrink size={18} /> Holiday mode: converted to an easy Zone 2 run. Turn the range off to restore the original.
           </p>
         )}
         {r.effectiveStatus === 'paused' && (
           <p className="detail-flag">
-            <Plane size={14} /> Paused by a Full-break holiday — doesn’t count against your streak.
+            <CoconutDrink size={18} /> Paused by a Full-break holiday — doesn’t count against your streak.
           </p>
         )}
         {w.date !== w.originalDate && (
           <p className="detail-flag">
-            <Shuffle size={14} /> Moved from {formatShort(w.originalDate)}
+            <Shuffle size={15} /> Moved from {formatShort(w.originalDate)}
           </p>
         )}
         {warn.map((x) => (
           <p key={x} className="detail-flag warn">
-            <TriangleAlert size={14} /> {x}
+            <TriangleAlert size={15} /> {x}
           </p>
         ))}
 
@@ -111,7 +112,9 @@ export function WorkoutDetail() {
         <StepsTimeline p={p} treadmill={treadmill} effortMode={effort} />
 
         <blockquote className="detail-why">
-          <span className="eyebrow">Why this moves VO2 max</span>
+          <span className="eyebrow">
+            <Hibiscus size={15} /> Why this moves VO2 max
+          </span>
           {p.why}
         </blockquote>
 
@@ -135,16 +138,16 @@ export function WorkoutDetail() {
             </button>
           ) : (
             <>
-              <button className="btn primary" onClick={() => openHud(w.id, heatEnabled)} disabled={muted} id="detail-start">
+              <button className="btn pineapple" onClick={() => openHud(w.id, heatEnabled)} disabled={muted} id="detail-start">
                 <Play size={16} /> Guided view
               </button>
-              <button className="btn" onClick={() => openComplete(w.id)} disabled={muted} id="detail-complete">
+              <button className="btn coconut" onClick={() => openComplete(w.id)} disabled={muted} id="detail-complete">
                 <CheckCircle2 size={16} /> Complete
               </button>
             </>
           )}
-          <button className="icon-btn" onClick={() => openActions(w.id)} aria-label="Reschedule actions" id="detail-more">
-            <MoreHorizontal size={22} />
+          <button className="icon-btn coco" onClick={() => openActions(w.id)} aria-label="Reschedule actions" id="detail-more">
+            <MoreHorizontal size={18} />
           </button>
         </div>
 

@@ -3,7 +3,7 @@ import { newId, nowIso } from './ids';
 import { generatePlan } from './plan';
 import type { AppState, PlanSettings, Prefs } from './types';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export function defaultSettings(today = todayISO()): PlanSettings {
   return {
@@ -22,7 +22,8 @@ export function defaultPrefs(): Prefs {
     batterySaver: false,
     heatGlobal: false,
     heat: { tempC: 18, humidity: 50 },
-    beeps: true,
+    sound: true,
+    welcomeTune: true,
     dismissedSuggestions: [],
   };
 }

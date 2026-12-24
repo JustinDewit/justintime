@@ -1,6 +1,7 @@
 .set-sec {
   display: grid;
-  gap: 10px;
+  gap: 12px;
+  background: rgba(255, 253, 247, 0.9);
 }
 
 .set-sec h2 {
@@ -10,43 +11,60 @@
   margin: 0;
 }
 
-.kv {
-  display: grid;
-  gap: 6px;
+.set-sec > p {
   margin: 0;
-  font-size: 13px;
 }
 
-.kv div {
+.kv {
   display: grid;
-  grid-template-columns: 84px 1fr;
   gap: 8px;
+  margin: 0;
+}
+
+.kv > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.kv > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 
 .kv dt {
-  color: var(--ink-3);
   font-family: var(--font-display);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  padding-top: 1px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
 }
 
 .kv dd {
   margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: right;
 }
 
 .persist {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
   font-size: 13px;
-  color: var(--warn);
+  font-weight: 600;
+  background: #fff1dc;
+  color: #a8560a;
 }
 
 .persist.persisted {
-  color: var(--ok);
+  background: #e6f8ee;
+  color: #167a42;
 }
 
 .btn-row {
@@ -59,9 +77,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 32px;
-  list-style: none;
+  min-height: 40px;
   cursor: pointer;
+  list-style: none;
 }
 
 .dev summary::-webkit-details-marker {
@@ -74,12 +92,17 @@
   gap: 6px;
 }
 
-.dev[open] summary svg:last-child {
+.dev[open] summary svg {
   transform: rotate(180deg);
 }
 
 .dev-body {
   display: grid;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1.5px dashed var(--line);
+}
+
+.dev-body p {
+  margin: 0;
 }

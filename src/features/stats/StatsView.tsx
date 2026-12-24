@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Flame, Gauge, Pause, Route, SkipForward } from 'lucide-react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
+import { WaterColumn } from '../../components/Water';
 import { KindGlyph } from '../../components/workoutBits';
 import { formatShort, planWeekOf } from '../../domain/dates';
 import { computeStats } from '../../domain/stats';
+import { Fire, Flipflops, Footprints, Hammock, Pineapple, Shaka, Surfboard } from '../../theme/art';
 import './stats.css';
 
 const FEEL = { easy: 'Too easy', right: 'Just right', hard: 'Too hard' } as const;
@@ -19,26 +20,29 @@ export function StatsView() {
 
   return (
     <div className="view stats-view">
-      <h1 className="view-title rise">Telemetry</h1>
+      <h1 className="view-title rise">
+        <Pineapple size={34} className="sticker" /> Island Stats
+      </h1>
       <div className="stat-grid rise">
-        <Stat icon={<Flame size={16} />} label="Streak" value={st.streak} unit="runs" hot />
-        <Stat icon={<Route size={16} />} label="Total" value={st.totalKm} unit="km" />
-        <Stat icon={<Gauge size={16} />} label="Done" value={st.completed} unit="/ 24" />
-        <Stat icon={<SkipForward size={16} />} label="Skipped" value={st.skipped} />
-        <Stat icon={<Pause size={16} />} label="Holiday" value={st.paused} unit="paused" />
-        <Stat icon={<Gauge size={16} />} label="VO2 base" value={state.settings.calibration.vo2max} />
+        <Stat icon={<Fire size={20} />} label="Streak" value={st.streak} unit="runs" hot />
+        <Stat icon={<Footprints size={20} />} label="Total" value={st.totalKm} unit="km" />
+        <Stat icon={<Shaka size={20} />} label="Done" value={st.completed} unit="/ 24" />
+        <Stat icon={<Flipflops size={20} />} label="Skipped" value={st.skipped} />
+        <Stat icon={<Hammock size={20} />} label="Holiday" value={st.paused} unit="paused" />
+        <Stat icon={<Surfboard size={20} />} label="VO2 base" value={state.settings.calibration.vo2max} />
       </div>
 
       <section className="hud weeks-chart" aria-labelledby="wk-h">
-        <h2 id="wk-h" className="eyebrow">Weekly km · target vs completed</h2>
+        <h2 id="wk-h" className="eyebrow">
+          Weekly km · tide gauge
+        </h2>
         <div className="bars" role="list">
           {st.weeks.map((w) => (
             <div key={w.week} className={`bar-col${w.week === currentWeek ? ' now' : ''}`} role="listitem" aria-label={`Week ${w.week}: ${w.doneKm} of ${w.targetKm} km`}>
               <div className="bar-track">
-                <span className="bar-target" style={{ height: `${(w.targetKm / maxKm) * 100}%` }} />
-                <span className="bar-done" style={{ height: `${(w.doneKm / maxKm) * 100}%` }} />
+                <WaterColumn value={w.doneKm / maxKm} target={w.targetKm / maxKm} label={`Week ${w.week}: ${w.doneKm} of ${w.targetKm} km`} />
                 {w.doneKm > 0 && (
-                  <span className="num bar-val" style={{ bottom: `calc(${(w.doneKm / maxKm) * 100}% + 3px)` }}>
+                  <span className="num bar-val" style={{ bottom: `calc(${(w.doneKm / maxKm) * 100}% + 5px)` }}>
                     {w.doneKm}
                   </span>
                 )}
@@ -50,7 +54,7 @@ export function StatsView() {
         </div>
         <div className="legend">
           <span>
-            <i className="lg-target" /> Target
+            <i className="lg-target" /> Target tide
           </span>
           <span>
             <i className="lg-done" /> Completed
@@ -62,7 +66,7 @@ export function StatsView() {
         <h2 id="log-h" className="eyebrow">
           Session log
         </h2>
-        {log.length === 0 && <p className="muted small">Complete a run to start your log.</p>}
+        {log.length === 0 && <p className="muted small">Complete a run to start your island logbook.</p>}
         {log.map((r) => (
           <button key={r.workout.id} className="log-row" onClick={() => openDetail(r.workout.id)} id={`log-${r.workout.id}`}>
             <KindGlyph kind={r.prescription.kind} size="sm" />

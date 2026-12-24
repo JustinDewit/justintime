@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { sfx } from '../theme/sound';
 
 /** Bottom drawer used for workout detail, actions, completion and setup. */
 export function Sheet({
@@ -20,9 +21,19 @@ export function Sheet({
   tall?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const handleClose = () => {
+    sfx('close');
+    onClose();
+  };
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    sfx('open');
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sfx('close');
+        onClose();
+      }
+    };
     document.addEventListener('keydown', onKey);
     document.documentElement.classList.add('sheet-open');
     panel.current?.focus();
@@ -34,7 +45,7 @@ export function Sheet({
   if (!open) return null;
   return (
     <div className="sheet-root" role="presentation">
-      <div className="sheet-scrim" onClick={onClose} />
+      <div className="sheet-scrim" onClick={handleClose} />
       <div
         ref={panel}
         className={`sheet${tall ? ' tall' : ''}`}
@@ -50,7 +61,7 @@ export function Sheet({
             {eyebrow && <div className="eyebrow">{eyebrow}</div>}
             <h2 id={`${id}-title`}>{title}</h2>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close" id={`${id}-close`}>
+          <button className="icon-btn" onClick={handleClose} aria-label="Close" id={`${id}-close`}>
             <X size={22} />
           </button>
         </header>

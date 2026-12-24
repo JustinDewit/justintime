@@ -3,13 +3,13 @@
 Guide for AI agents and humans extending this repo. Read fully before editing. Keep this file < 12 KB.
 
 ## What this is
-Offline-first PWA (React 19 + TypeScript + Vite) for an 8-week VO2 max running plan. Deployed as static files to GitHub Pages. **No backend, no login in v1.** All state lives on-device behind `PlanRepository`.
+Offline-first PWA (React 19 + TypeScript + Vite) for an 8-week VO2 max running plan — **Aloha Maui** sunny island theme with synthesized Hawaiian Web Audio cues and custom vector sticker art. Deployed as static files to GitHub Pages. **No backend, no login in v1.** All state lives on-device behind `PlanRepository`.
 
 ## Commands
 ```bash
 npm i            # install
 npm run dev      # dev server (http://localhost:5173/justintime/)
-npm test         # vitest — domain, storage, integrations (pure, node env)
+npm test         # vitest — domain, storage, integrations, sound & art (pure, node env)
 npm run typecheck
 npm run build    # tsc --noEmit && vite build → dist/
 npm run preview  # serve dist/ (PWA/SW active here, not in dev)
@@ -22,9 +22,11 @@ src/domain/        pure TS, NO React, NO DOM, NO storage. Deterministic & unit-t
 src/storage/       PlanRepository + adapters, migrations, backup, persistence. Imports domain only.
 src/integrations/  Garmin (.fit, cheat sheet, sync stub), calendar (.ics). Imports domain only.
 src/lib/           tiny browser helpers (deliver.ts: Web Share → download fallback).
-src/theme/         mood palettes (moods.ts), canvas background, design tokens (tokens.css).
+src/theme/         mood palettes (moods.ts), IslandScene + island.css, tokens.css,
+                   art/ (41 Maui SVG sticker components + ArtGallery),
+                   sound/ (Web Audio synth, sfx, Hawaiian welcome tune, React hooks).
 src/app/           store (StoreProvider/useStore, undo), PWA hooks, App shell, nav.
-src/components/    dumb shared UI (Sheet, Switch/Seg, Toast, workout bits).
+src/components/    shared UI (AlohaSplash, Sheet, Switch/Seg, Toast, Water, workoutBits).
 src/features/<f>/  one folder per feature: today, week-board, workout-detail, live-hud,
                    holiday-mode, plan-setup, stats, settings. Own CSS file per feature.
 ```
@@ -50,14 +52,11 @@ Types: `src/domain/types.ts`. Every persisted entity (`Workout`, `HolidayRange`,
 ## Prescriptions are immutable; transforms are view-time
 `Workout.prescription` is generated once by `domain/plan.ts`. Holiday mode, heat adjustment and accepted adaptation offsets (`Workout.paceOffsetSec`, speed/test only) are layered in `domain/resolve.ts` (`resolveAll`) at render time. That makes every transform reversible — **don't mutate prescriptions to implement a mode.**
 
-## Plan generator
-`domain/plan.ts` — tables `SPEED_TABLE`, `EASY_MIN`, `LONG_KM` indexed by week (1–8). W4 = deload, W8 = test/taper. Paces come from `domain/pace.ts` (Daniels VDOT ≈ VO2 max, or recent 5K / easy pace if supplied). To tweak progression, edit the tables; tests assert monotonic build + deload + taper.
-
 ## Migrations (schema changes)
-- `SCHEMA_VERSION` lives in `src/domain/defaults.ts`.
+- `SCHEMA_VERSION` lives in `src/domain/defaults.ts` (currently **v3**).
+- History: v1→v2 added holiday sync fields; v2→v3 replaced `prefs.beeps` with `prefs.sound` + `prefs.welcomeTune`.
 - To change persisted shape: append step `MIGRATIONS[n] = (s) => ({ ...s, …, schemaVersion: n+1 })` in `src/storage/migrations.ts`, bump `SCHEMA_VERSION`, add a test in `storage.test.ts`.
-- Never delete or reorder steps. Steps must tolerate missing optional fields.
-- Newer-than-known data is **rejected**, never downgraded. Corrupt data is quarantined (`justintime:state:corrupt:<ts>`) and the previous good copy (`justintime:state:prev`) is kept.
+- Never delete or reorder steps. Newer-than-known data is **rejected**, never downgraded. Corrupt data is quarantined (`justintime:state:corrupt:<ts>`) with previous copy at `justintime:state:prev`.
 - Backup files (`exportBackup`) go through the same `migrate()` on import.
 
 ## Storage & persistence
@@ -71,26 +70,33 @@ Types: `src/domain/types.ts`. Every persisted entity (`Workout`, `HolidayRange`,
 - `GarminSyncAdapter` (`syncAdapter.ts`) is a read-only stub for future activity pulls. **Never** add credential scraping / unofficial APIs.
 - `.ics`: all-day `VALUE=DATE` events (timezone-proof).
 
-## UI / design system
-- Vanilla CSS. Tokens in `src/theme/tokens.css` (`--accent`, `--accent2`, panel, hairline, fonts, safe-area vars). App sets `--accent/--accent2` from `MOODS[mood]` (`theme/moods.ts`) — moods: `speed` heatwave magenta/amber, `easy` coolant cyan/teal, `long` ultraviolet/gold, `rest` midnight indigo/phosphor.
-- Fonts: Chakra Petch (display), JetBrains Mono (numbers — use class `num` / `font-variant-numeric: tabular-nums`). Self-hosted via @fontsource for offline.
-- Panels: `.hud` class (translucent, 1px glow hairline, chamfered corners via clip-path).
-- Touch targets ≥ 44px. Drag handles: `touch-action:none`; draggable cards `user-select:none`; body `overscroll-behavior-y:contain`.
-- Header/bottom nav pad with `env(safe-area-inset-*)`; viewport uses `viewport-fit=cover`.
-- Battery saver / outdoor mode sets `:root.hc` (high contrast) + `:root.lite` (frozen canvas, no animation); `prefers-reduced-motion` sets `.lite` only. Any new animation must respect `.lite`.
+## UI / design system ("Aloha Maui")
+- Vanilla CSS. Tokens in `src/theme/tokens.css` (sunny sky `#8fe3ff`, sea `#19c3d1`, sand `#ffe7b3`, coral `#ff7a59`, hibiscus `#ff4f8b`, pineapple `#ffcc3d`, palm `#34c26f`, coconut `#7a4524`, readable navy ink `#16324f`). App sets `--accent`, `--accent-2`, `--accent-ink` from `MOODS[mood]` (`theme/moods.ts`): `speed` Surf’s Up, `easy` Lagoon, `long` Road to Hāna, `rest` Beach Day.
+- Fonts (self-hosted via `@fontsource*` for offline): **Fredoka Variable** (display), **Nunito Variable** (body & tabular numerals `.num`), **Pacifico** (script brand wordmark `.script`).
+- Background: `src/theme/IslandScene.tsx` + `island.css` — time-of-day sky (`skyPhase`), drifting clouds, Haleakalā, ocean waves, whale/dolphin, beach props, swaying palms, and mood-specific hero prop (surfboard / honu / jeep / hammock). CSS transforms only.
+- Buttons: `.btn.pineapple` (`.btn.primary`, diamond skin + leafy crown), `.btn.coconut` (fibrous husk), `.btn.lagoon` (water blue), `.icon-btn.coco` (three-eyed coconut menu button). Controls: surfboard `.switch`, sandbar `.seg`, sunny range slider.
+- Water progress: `src/components/Water.tsx` (`WaterBar` horizontal glass tube with waves/bubbles + `drainMs` for Undo toast; `WaterColumn` vertical tide gauge for Stats).
+- Cards: `.hud` frosted cream-white rounded panels with soft shadows.
+- Vector art: `src/theme/art/` — 41 Maui sticker SVGs on `viewBox="0 0 64 64"` with soft navy outline (`#1d3a5c`). Exported individually and in `ART`; previewed in Settings → *Island sticker gallery* (`<ArtGallery />`).
+- Battery saver / Maui sun contrast sets `:root.hc` (opaque white cards, high contrast haze) + `:root.lite` (frozen animations/blur); `prefers-reduced-motion` sets `.lite` only. Any new animation must respect `.lite`.
+- Touch targets ≥ 44px. Drag handles: `touch-action:none`; draggable cards `user-select:none`; body `overscroll-behavior-y:contain`. Safe-area insets on header and bottom nav (`viewport-fit=cover`).
 
-## Drag & drop
-`features/week-board/WeekBoard.tsx` uses `@dnd-kit/core`: MouseSensor (distance 6), TouchSensor (delay 120 ms, tolerance 8) so vertical scroll wins. Drop onto an occupied day = swap. Warnings from `domain/warnings.ts` are non-blocking nudges. All schedule mutations go through `act(label, (workouts, now) => …)` from `useStore()`, which snapshots state for the 6 s Undo toast.
+## Island sound kit (`src/theme/sound/`)
+- 100% synthesized Web Audio API (no audio files to cache). Master gain + compressor in `engine.ts`.
+- `sfx(name)` plays short throttled island cues (ukulele pluck, coconut bonk, water bloop, ocean wave, steel drum, conch warning, shaker, chirp). Safe no-op when muted/locked/unsupported.
+- `welcome.ts`: ~9 s Hawaiian-style ukulele tune with ocean wave bed + ipu/shaker groove (`playWelcomeTune`, `stopWelcomeTune`, `scheduleWelcomeTune`).
+- `AlohaSplash` (`src/components/AlohaSplash.tsx`) unlocks audio and starts the welcome tune on a single tap once per launch; `useWelcomeTune()` handles auto-start / gesture fallback without double-playing. `useSoundPrefsSync()` mirrors `prefs.sound`.
 
-## Live HUD
-Timers derive from `Date.now()` deltas (`domain/hud.ts`), never decrementing counters. Wake Lock re-acquired on `visibilitychange`; unsupported → visible notice.
+## Drag & drop & Live Guided View
+- `features/week-board/WeekBoard.tsx`: `@dnd-kit/core`, MouseSensor (distance 6), TouchSensor (delay 120 ms, tolerance 8). Drop on occupied day = swap. Warnings are non-blocking nudges. All schedule mutations go through `act(label, (workouts, now) => …)` (6 s Undo toast).
+- `features/live-hud/LiveHud.tsx`: timers derive from `Date.now()` deltas (`domain/hud.ts`); Wake Lock re-acquired on `visibilitychange`.
 
 ## PWA / GitHub Pages
-- `vite.config.ts`: `base` = `process.env.BASE_PATH ?? '/justintime/'`. Manifest `id`/`start_url`/`scope` and Workbox `navigateFallback` derive from it — **change only `BASE_PATH`**, never hardcode paths. Use `import.meta.env.BASE_URL` for asset URLs in code.
-- `registerType: 'prompt'`: `src/app/pwa.tsx` (`useRegisterSW`) shows an update banner; user taps Reload. Never switch to auto-skipWaiting mid-workout.
-- Icons in `public/` (192, 512, maskable 512 with 80% safe zone, apple-touch-icon, favicon.svg).
+- `vite.config.ts`: `base` = `process.env.BASE_PATH ?? '/justintime/'`. Manifest `id`/`start_url`/`scope` and Workbox `navigateFallback` derive from it — **change only `BASE_PATH`**, never hardcode paths.
+- `registerType: 'prompt'`: `src/app/pwa.tsx` (`useRegisterSW`) shows a sunny update banner; user taps Reload.
+- Icons in `public/` (192, 512, maskable 512 with `#8fe3ff` bleed & 80% safe zone, apple-touch-icon, favicon.svg).
 
 ## Don'ts
-- No backend calls, analytics, or third-party CDNs (breaks offline + privacy).
-- No new heavy deps without need; check bundle (`npm run build` output).
+- No backend calls, analytics, external audio/image URLs, or third-party CDNs (breaks offline + privacy).
+- Keep SVG art self-contained inline; keep synthesized sounds lightweight and gated by `prefs.sound`.
 - Don't silently drop features — stub with a clear UI note instead.

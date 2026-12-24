@@ -1,8 +1,9 @@
-import { BarChart3, CalendarDays, Settings2, Sparkle, WifiOff, Zap } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { usePwa } from './pwa';
 import { useStore } from './store';
 import { useUi, type Tab } from './ui';
+import { AlohaSplash } from '../components/AlohaSplash';
 import { Toast } from '../components/Toast';
 import { ActionMenu } from '../features/week-board/ActionMenu';
 import { CompleteSheet } from '../features/workout-detail/CompleteSheet';
@@ -13,15 +14,17 @@ import { SettingsView } from '../features/settings/SettingsView';
 import { StatsView } from '../features/stats/StatsView';
 import { TodayView } from '../features/today/TodayView';
 import { WorkoutDetail } from '../features/workout-detail/WorkoutDetail';
-import { DynamicBackground } from '../theme/DynamicBackground';
+import { Hibiscus, Pineapple, Sun, Surfboard, Ukulele } from '../theme/art';
+import { IslandScene } from '../theme/IslandScene';
 import { MOODS } from '../theme/moods';
+import { sfx, useSoundPrefsSync, useWelcomeTune } from '../theme/sound';
 import type { Mood } from '../domain/types';
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-  { id: 'today', label: 'Today', icon: <Zap size={22} /> },
-  { id: 'plan', label: 'Plan', icon: <CalendarDays size={22} /> },
-  { id: 'stats', label: 'Stats', icon: <BarChart3 size={22} /> },
-  { id: 'settings', label: 'Settings', icon: <Settings2 size={22} /> },
+  { id: 'today', label: 'Today', icon: <Sun size={26} /> },
+  { id: 'plan', label: 'Plan', icon: <Surfboard size={26} /> },
+  { id: 'stats', label: 'Stats', icon: <Pineapple size={26} /> },
+  { id: 'settings', label: 'Settings', icon: <Ukulele size={26} /> },
 ];
 
 function useReducedMotion(): boolean {
@@ -34,6 +37,9 @@ export function App() {
   const pwa = usePwa();
   const reduced = useReducedMotion();
 
+  useSoundPrefsSync();
+  useWelcomeTune(state.onboarded && state.prefs.welcomeTune && state.prefs.sound);
+
   // Mood: the open workout wins, else today's session, else rest.
   const focus = (hudId && byId.get(hudId)) || (detailId && byId.get(detailId)) || resolved.find((r) => r.workout.date === today && r.effectiveStatus !== 'skipped');
   const mood: Mood = focus ? focus.mood : 'rest';
@@ -43,26 +49,25 @@ export function App() {
     const root = document.documentElement;
     root.style.setProperty('--accent', MOODS[mood].accent);
     root.style.setProperty('--accent-2', MOODS[mood].accent2);
+    root.style.setProperty('--accent-ink', MOODS[mood].accentInk);
     root.classList.toggle('hc', lite);
     root.classList.toggle('lite', lite || reduced);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#07040f');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', lite ? '#fff4dc' : '#8fe3ff');
   }, [mood, lite, reduced]);
 
   return (
     <>
-      <DynamicBackground mood={mood} frozen={lite || reduced} />
+      <IslandScene mood={mood} frozen={lite || reduced} />
       <div className="shell">
         <header className="app-header">
           <div className="brand" aria-label="JustInTime">
-            <span className="brand-mark" aria-hidden="true">
-              <Sparkle size={14} />
-            </span>
-            Just<span>In</span>Time
+            <Hibiscus size={26} className="sticker brand-flower" />
+            <span className="script brand-script">JustInTime</span>
           </div>
           <div className="header-status">
             {!pwa.online && (
               <span className="chip warn">
-                <WifiOff size={11} /> Offline
+                <WifiOff size={12} /> Offline
               </span>
             )}
             {pwa.offlineReady && pwa.online && <span className="chip ok">Offline ready</span>}
@@ -73,7 +78,7 @@ export function App() {
         {pwa.needRefresh && (
           <div className="update-banner" role="status">
             <button className="update-go" onClick={pwa.update} id="update-banner">
-              New version available — Tap to update
+              New island update — Tap to reload
             </button>
             <button className="update-x" onClick={pwa.dismissUpdate} id="update-later">
               Later
@@ -102,12 +107,13 @@ export function App() {
                 className={`nav-btn${tab === t.id ? ' active' : ''}`}
                 aria-current={tab === t.id ? 'page' : undefined}
                 onClick={() => {
+                  sfx('nav');
                   setTab(t.id);
                   window.scrollTo({ top: 0 });
                 }}
                 id={`nav-${t.id}`}
               >
-                {t.icon}
+                <span className="nav-ico">{t.icon}</span>
                 <span>{t.label}</span>
               </button>
             ))}
@@ -115,6 +121,7 @@ export function App() {
         )}
       </div>
 
+      <AlohaSplash />
       <WorkoutDetail />
       <ActionMenu />
       <CompleteSheet />

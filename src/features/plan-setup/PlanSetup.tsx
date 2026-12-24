@@ -1,4 +1,4 @@
-import { Activity, Dumbbell, HeartPulse, Rocket, TriangleAlert } from 'lucide-react';
+import { Activity, HeartPulse, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
@@ -8,6 +8,8 @@ import { WEEKDAY_SHORT, formatShort, isISODate, nextMonday } from '../../domain/
 import { easyRange, effectiveVdot, formatPace, formatPaceRange, parseClock } from '../../domain/pace';
 import { speedPrescription } from '../../domain/plan';
 import type { Calibration, PlanSettings, Slot, TrainingDays, Weekday } from '../../domain/types';
+import { Hibiscus, Jeep, Kettlebell, Palm, Pineapple, Sun, Surfboard } from '../../theme/art';
+import { sfx } from '../../theme/sound';
 import './plan-setup.css';
 
 const DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
@@ -46,6 +48,7 @@ export function PlanSetupForm({ onDone }: { onDone?: () => void }) {
   const preview = useMemo(() => ({ rep: speedPrescription(1, cal).primaryPace, easy: easyRange(cal), vdot: effectiveVdot(cal) }), [cal]);
 
   const pick = (slot: Slot, d: Weekday) => {
+    sfx('tap');
     setDays((cur) => {
       const clash = (Object.keys(cur) as Slot[]).find((k) => k !== slot && cur[k] === d);
       return clash ? { ...cur, [slot]: d, [clash]: cur[slot] } : { ...cur, [slot]: d };
@@ -62,6 +65,7 @@ export function PlanSetupForm({ onDone }: { onDone?: () => void }) {
   const valid = isISODate(startDate) && !fiveKBad && !easyBad && !z2Bad && cal.vo2max > 20 && cal.vo2max < 90;
 
   const submit = () => {
+    sfx('celebrate');
     const next: PlanSettings = { ...s, startDate, trainingDays: days, gymDays: gym, calibration: cal };
     applyPlan(next, hasProgress && keep);
     onDone?.();
@@ -107,7 +111,7 @@ export function PlanSetupForm({ onDone }: { onDone?: () => void }) {
         ))}
         <div className="day-pick k-gym">
           <span className="day-pick-label">
-            <Dumbbell size={13} /> Gym
+            <Kettlebell size={15} /> Gym
           </span>
           <div className="day-chips" role="group" aria-label="Gym days">
             {DAYS.map((d) => (
@@ -116,7 +120,10 @@ export function PlanSetupForm({ onDone }: { onDone?: () => void }) {
                 key={d}
                 aria-pressed={gym.includes(d)}
                 className="day-chip gym"
-                onClick={() => setGym((g) => (g.includes(d) ? g.filter((x) => x !== d) : [...g, d].sort()))}
+                onClick={() => {
+                  sfx('tap');
+                  setGym((g) => (g.includes(d) ? g.filter((x) => x !== d) : [...g, d].sort()));
+                }}
                 id={`setup-gym-${d}`}
               >
                 {WEEKDAY_SHORT[d].slice(0, 2)}
@@ -174,8 +181,8 @@ export function PlanSetupForm({ onDone }: { onDone?: () => void }) {
 
       {hasProgress && <Switch id="setup-keep" checked={keep} onChange={setKeep} label="Keep completed / skipped logs" hint="Matches by week + session type" />}
 
-      <button className="btn primary block setup-go" type="submit" disabled={!valid} id="setup-generate">
-        <Rocket size={18} /> Generate 8-week plan
+      <button className="btn pineapple block setup-go" type="submit" disabled={!valid} id="setup-generate">
+        <Pineapple size={22} /> Generate 8-week plan
       </button>
     </form>
   );
@@ -195,13 +202,20 @@ export function Onboarding() {
   return (
     <div className="view onboarding">
       <header className="onb-head rise">
-        <div className="eyebrow">8-week VO2 max protocol</div>
-        <h1>
-          Just<span>In</span>Time
-        </h1>
-        <p>Intervals that raise your ceiling, Zone 2 that builds the base, a deload in week 4 and a 5K test in week 8. Works fully offline.</p>
+        <div className="onb-stickers" aria-hidden="true">
+          <Palm size={48} className="sticker" />
+          <Sun size={54} className="sticker bob" />
+          <Surfboard size={46} className="sticker" />
+          <Jeep size={52} className="sticker bob" />
+        </div>
+        <div className="onb-title">
+          <h1 className="script">JustInTime</h1>
+          <Hibiscus size={28} className="sticker onb-flower" />
+        </div>
+        <div className="onb-club">Maui Training Club · 8-week VO2 max</div>
+        <p>Intervals that lift your ceiling, Zone 2 that builds the base, a deload in week 4 and a 5K test in week 8 — all offline in your pocket.</p>
       </header>
-      <section className="hud rise">
+      <section className="hud rise onb-card">
         <PlanSetupForm />
       </section>
     </div>

@@ -1,34 +1,19 @@
-/** Tiny Web Audio beeper (no audio assets → nothing extra to cache offline). */
-let ctx: AudioContext | null = null;
+/**
+ * Guided-view cues. Kept for LiveHud's existing imports; now delegates to the island sound
+ * engine (steel-drum style, synthesized — no audio assets to cache offline).
+ */
+import { sfx, unlockAudio as unlockEngine } from '../../theme/sound';
 
 export function unlockAudio(): void {
-  try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return;
-    ctx ??= new AC();
-    if (ctx.state === 'suspended') void ctx.resume();
-  } catch {
-    ctx = null;
-  }
+  void unlockEngine();
 }
 
-export function beep(freq = 880, ms = 120, gain = 0.18): void {
-  if (!ctx) return;
-  const t = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = 'square';
-  osc.frequency.value = freq;
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(gain, t + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
-  osc.connect(g).connect(ctx.destination);
-  osc.start(t);
-  osc.stop(t + ms / 1000 + 0.02);
+/** Short tick (used for the last-seconds countdown pips). Args kept for compatibility. */
+export function beep(_freq = 880, _ms = 120, _gain = 0.18): void {
+  sfx('countdown');
 }
 
-/** Step transition: rising double tone. */
+/** Step transition: steel-drum two-note. */
 export function transitionChime(): void {
-  beep(660, 140);
-  setTimeout(() => beep(990, 220), 160);
+  sfx('stepChange');
 }

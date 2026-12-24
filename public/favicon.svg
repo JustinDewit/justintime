@@ -1,36 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0b0620"/>
-      <stop offset="0.58" stop-color="#2a0838"/>
-      <stop offset="0.6" stop-color="#07040f"/>
-      <stop offset="1" stop-color="#030208"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5cc8ff" />
+      <stop offset="65%" stop-color="#a8ebff" />
+      <stop offset="100%" stop-color="#fff4dc" />
     </linearGradient>
-    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffc94a"/>
-      <stop offset="1" stop-color="#ff3fd2"/>
-    </linearGradient>
-    <linearGradient id="grid" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ff3fd2" stop-opacity="0.15"/>
-      <stop offset="1" stop-color="#ff3fd2" stop-opacity="0.9"/>
-    </linearGradient>
-    <clipPath id="sky"><rect width="512" height="307"/></clipPath>
-    <mask id="bands">
-      <rect width="512" height="512" fill="#fff"/>
-      <rect x="0" y="222" width="512" height="5" fill="#000"/>
-      <rect x="0" y="246" width="512" height="8" fill="#000"/>
-      <rect x="0" y="272" width="512" height="11" fill="#000"/>
-      <rect x="0" y="296" width="512" height="14" fill="#000"/>
-    </mask>
+    <clipPath id="card">
+      <rect width="512" height="512" rx="112" />
+    </clipPath>
+    <clipPath id="pine">
+      <ellipse cx="256" cy="306" rx="86" ry="104" />
+    </clipPath>
   </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g clip-path="url(#sky)">
-    <circle cx="256" cy="250" r="124" fill="url(#sun)" mask="url(#bands)"/>
+  <g clip-path="url(#card)">
+    <rect width="512" height="512" fill="url(#sky)" />
+    <!-- Big smiling sun peeking top-left -->
+    <circle cx="106" cy="112" r="58" fill="#ffd94a" stroke="#1d3a5c" stroke-width="13" />
+    <path d="M84 106 Q93 93 102 106 M112 106 Q121 93 130 106" fill="none" stroke="#1d3a5c" stroke-width="9.5" stroke-linecap="round" />
+    <path d="M90 128 Q106 144 122 128" fill="none" stroke="#1d3a5c" stroke-width="9.5" stroke-linecap="round" />
+    <!-- Cloud right -->
+    <path d="M350 162 H462 C486 162 498 140 488 122 C478 106 458 100 442 106 C434 74 398 58 368 72 C346 82 336 102 338 122 C316 122 304 140 312 154 C320 162 334 162 350 162 Z" fill="#ffffff" stroke="#1d3a5c" stroke-width="12" stroke-linejoin="round" />
+    <!-- Ocean wave band -->
+    <path d="M-10 340 Q120 296 256 340 T522 340 V520 H-10 Z" fill="#19c3d1" stroke="#1d3a5c" stroke-width="14" />
+    <path d="M-10 378 Q128 338 256 378 T522 378" fill="none" stroke="#bff4ff" stroke-width="16" stroke-linecap="round" opacity="0.85" />
+    <!-- Warm sand bottom -->
+    <path d="M-10 434 Q180 400 360 434 T522 426 V520 H-10 Z" fill="#ffe7b3" stroke="#1d3a5c" stroke-width="14" />
+    <!-- Centerpiece pineapple -->
+    <g transform="translate(0 18)">
+      <path d="M256 218 C230 158 178 128 152 128 C184 156 206 188 220 226 Z" fill="#34c26f" stroke="#1d3a5c" stroke-width="14" stroke-linejoin="round" />
+      <path d="M256 218 C282 158 334 128 360 128 C328 156 306 188 292 226 Z" fill="#34c26f" stroke="#1d3a5c" stroke-width="14" stroke-linejoin="round" />
+      <path d="M256 212 C226 146 226 106 256 80 C286 106 286 146 256 212 Z" fill="#1f9a55" stroke="#1d3a5c" stroke-width="14" stroke-linejoin="round" />
+      <ellipse cx="256" cy="306" rx="86" ry="104" fill="#ffcc3d" stroke="#1d3a5c" stroke-width="16" />
+      <g clip-path="url(#pine)">
+        <ellipse cx="294" cy="322" rx="84" ry="104" fill="#f5a623" opacity="0.55" />
+        <g stroke="#a85f06" stroke-width="10" stroke-linecap="round" opacity="0.65">
+          <path d="M150 232 L362 404" />
+          <path d="M150 292 L316 426" />
+          <path d="M196 188 L372 332" />
+          <path d="M362 232 L150 404" />
+          <path d="M362 292 L196 426" />
+          <path d="M316 188 L140 332" />
+        </g>
+        <ellipse cx="214" cy="272" rx="18" ry="36" fill="#fff9c4" opacity="0.7" transform="rotate(-12 214 272)" />
+      </g>
+      <ellipse cx="256" cy="306" rx="86" ry="104" fill="none" stroke="#1d3a5c" stroke-width="16" />
+    </g>
+    <!-- Hibiscus sticker on top-right of pineapple -->
+    <g transform="translate(322 240) scale(0.95)">
+      <circle cx="0" cy="-24" r="22" fill="#ff4f8b" stroke="#1d3a5c" stroke-width="10" />
+      <circle cx="23" cy="-7" r="22" fill="#ff4f8b" stroke="#1d3a5c" stroke-width="10" />
+      <circle cx="14" cy="19" r="22" fill="#ff4f8b" stroke="#1d3a5c" stroke-width="10" />
+      <circle cx="-14" cy="19" r="22" fill="#ff4f8b" stroke="#1d3a5c" stroke-width="10" />
+      <circle cx="-23" cy="-7" r="22" fill="#ff4f8b" stroke="#1d3a5c" stroke-width="10" />
+      <circle cx="0" cy="0" r="14" fill="#ffcc3d" stroke="#1d3a5c" stroke-width="8" />
+    </g>
   </g>
-  <rect x="0" y="305" width="512" height="3" fill="#ff6a9a"/>
-  <g stroke="url(#grid)" stroke-width="3" fill="none">
-    <path d="M256 307 L256 512 M226 307 L150 512 M196 307 L44 512 M166 307 L-62 512 M286 307 L362 512 M316 307 L468 512 M346 307 L574 512"/>
-    <path d="M0 324 H512 M0 348 H512 M0 382 H512 M0 430 H512 M0 494 H512"/>
-  </g>
-  <path d="M286 128 L222 262 H262 L236 372 L316 222 H274 L302 128 Z" fill="#2ee8ff" stroke="#07040f" stroke-width="10" stroke-linejoin="round" paint-order="stroke"/>
 </svg>

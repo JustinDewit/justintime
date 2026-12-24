@@ -1,11 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/chakra-petch/latin-400.css';
-import '@fontsource/chakra-petch/latin-500.css';
-import '@fontsource/chakra-petch/latin-600.css';
-import '@fontsource/chakra-petch/latin-700.css';
-import '@fontsource/jetbrains-mono/latin-400.css';
-import '@fontsource/jetbrains-mono/latin-600.css';
+// Self-hosted island fonts (precached → work offline).
+import '@fontsource-variable/fredoka/wght.css';
+import '@fontsource-variable/nunito/wght.css';
+import '@fontsource/pacifico/latin-400.css';
+import './components/water.css';
 import './theme/tokens.css';
 import './app/app.css';
 import { App } from './app/App';

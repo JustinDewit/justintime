@@ -20,6 +20,7 @@ import {
 } from '../domain';
 import { heatDefaultOn } from '../domain/heat';
 import { repository, requestPersistence, type PersistStatus } from '../storage';
+import { sfx } from '../theme/sound';
 
 /**
  * App store: React context over the pure domain + PlanRepository.
@@ -191,6 +192,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       acceptSuggestion: () => {
         if (!suggestion) return;
+        sfx('save');
         const now = nowIso();
         commit(
           {

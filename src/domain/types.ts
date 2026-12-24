@@ -158,7 +158,10 @@ export interface Prefs {
   /** Global heat adjuster (applies everywhere when enabled). */
   heatGlobal: boolean;
   heat: HeatInput;
-  beeps: boolean;
+  /** Master switch for all UI / guided-view sounds (replaced `beeps` in schema v3). */
+  sound: boolean;
+  /** Play the aloha welcome tune once per app launch (requires `sound`). */
+  welcomeTune: boolean;
   dismissedSuggestions: string[];
 }
 

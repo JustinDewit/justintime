@@ -1,76 +1,80 @@
 import type { Mood } from '../domain/types';
 
 /**
- * Workout mood palettes — the single source for background + accent colours.
- * RGB triplets so the background engine can lerp between moods smoothly.
+ * Island moods — the single source for scene + accent colours.
+ * Each workout type gets its own Maui vibe; the background (IslandScene)
+ * combines the mood with the local time of day — always sunny, warm and happy!
  */
-export type RGB = [number, number, number];
-
 export interface MoodPalette {
+  /** Short vibe name shown in the header chip. */
   label: string;
-  /** UI accents (CSS). */
+  /** Friendly one-liner for the Today screen. */
+  tagline: string;
+  /** Bright UI accent (fills, water, highlights). */
   accent: string;
+  /** Partner accent. */
   accent2: string;
-  /** Background engine colours. */
-  skyTop: RGB;
-  skyMid: RGB;
-  horizon: RGB;
-  sun: RGB;
-  grid: RGB;
-  particle: RGB;
+  /** Readable accent for text on light panels (WCAG AA on white). */
+  accentInk: string;
+  /** Horizon glow tint blended into the sky. */
+  glow: string;
+  /** Lagoon colours (near shore, deep). */
+  sea: [string, string];
 }
 
 export const MOODS: Record<Mood, MoodPalette> = {
   speed: {
-    label: 'Heatwave',
-    accent: '#ff3fd2',
-    accent2: '#ffb22e',
-    skyTop: [8, 3, 18],
-    skyMid: [52, 6, 58],
-    horizon: [255, 70, 120],
-    sun: [255, 178, 46],
-    grid: [255, 63, 210],
-    particle: [255, 196, 120],
+    label: 'Surf’s Up',
+    tagline: 'Fast reps, big waves — paddle hard!',
+    accent: '#ff7a59',
+    accent2: '#ffcc3d',
+    accentInk: '#c2401c',
+    glow: '#ffb38a',
+    sea: ['#2fd3dc', '#0a8fb0'],
   },
   easy: {
-    label: 'Coolant',
-    accent: '#2ee8ff',
-    accent2: '#21d3a4',
-    skyTop: [2, 8, 18],
-    skyMid: [4, 38, 58],
-    horizon: [33, 211, 200],
-    sun: [150, 255, 236],
-    grid: [46, 232, 255],
-    particle: [160, 250, 255],
+    label: 'Lagoon',
+    tagline: 'Cruise like a honu — easy breezy.',
+    accent: '#19c3d1',
+    accent2: '#34c26f',
+    accentInk: '#08788a',
+    glow: '#bff4ff',
+    sea: ['#5fe6e6', '#14a9c4'],
   },
   long: {
-    label: 'Solar UV',
-    accent: '#ffc94a',
-    accent2: '#9a6bff',
-    skyTop: [6, 3, 20],
-    skyMid: [40, 14, 86],
-    horizon: [154, 107, 255],
-    sun: [255, 201, 74],
-    grid: [176, 130, 255],
-    particle: [255, 220, 150],
+    label: 'Road to Hāna',
+    tagline: 'Long and scenic — enjoy every mile marker.',
+    accent: '#2fb867',
+    accent2: '#ffcc3d',
+    accentInk: '#147a3f',
+    glow: '#ffe28a',
+    sea: ['#3fd6cf', '#0c94a8'],
   },
   rest: {
-    label: 'Midnight',
-    accent: '#86b6ff',
-    accent2: '#5c6cff',
-    skyTop: [3, 4, 14],
-    skyMid: [14, 18, 52],
-    horizon: [72, 96, 210],
-    sun: [134, 182, 255],
-    grid: [92, 108, 255],
-    particle: [170, 200, 255],
+    label: 'Beach Day',
+    tagline: 'Hammock time. Rest is training too.',
+    accent: '#ff4f8b',
+    accent2: '#8fe3ff',
+    accentInk: '#c42a62',
+    glow: '#ffc6d9',
+    sea: ['#7fe8ee', '#22b3cc'],
   },
 };
 
-export const KIND_GLYPH: Record<string, string> = {
-  speed: '⚡',
-  easy: '≈',
-  long: '∞',
-  test: '◎',
-  rest: '◐',
+/** Time-of-day sky phases (local clock). Always bright, sunny & readable! */
+export type SkyPhase = 'dawn' | 'day' | 'golden' | 'night';
+
+export function skyPhase(hour: number): SkyPhase {
+  if (hour >= 5 && hour < 8) return 'dawn';
+  if (hour >= 8 && hour < 17) return 'day';
+  if (hour >= 17 && hour < 20) return 'golden';
+  return 'night';
+}
+
+export const SKIES: Record<SkyPhase, { top: string; mid: string; low: string; sun: string }> = {
+  dawn: { top: '#9ad8ff', mid: '#ffd8c4', low: '#fff0cc', sun: '#ffbe4a' },
+  day: { top: '#68ceff', mid: '#a8eaff', low: '#eefcff', sun: '#ffd94a' },
+  golden: { top: '#8ed0ff', mid: '#ffcf9e', low: '#fff0ba', sun: '#ffae42' },
+  // Soft sunny pastel evening — keeps the joyful bright Maui vibe at any hour!
+  night: { top: '#7ecbff', mid: '#b5e7ff', low: '#fff1d2', sun: '#ffd966' },
 };

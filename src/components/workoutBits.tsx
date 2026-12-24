@@ -1,17 +1,34 @@
-import { Check, Moon, Pause, Plane, Shuffle, SkipForward } from 'lucide-react';
+import { Check, Pause, Shuffle, SkipForward } from 'lucide-react';
 import { formatKmhRange, formatPaceRange } from '../domain/pace';
 import type { ResolvedWorkout } from '../domain/resolve';
 import type { PaceRange, SessionKind } from '../domain/types';
-import { KIND_GLYPH } from '../theme/moods';
+import { CoconutDrink, Hammock, Honu, Jeep, Surfboard, Trophy } from '../theme/art';
 
 export function kindClass(kind: SessionKind | 'rest'): string {
   return `k-${kind}`;
 }
 
+export function KindArt({ kind, size = 36, className = 'sticker' }: { kind: SessionKind | 'rest'; size?: number; className?: string }) {
+  switch (kind) {
+    case 'speed':
+      return <Surfboard size={size} className={className} />;
+    case 'easy':
+      return <Honu size={size} className={className} />;
+    case 'long':
+      return <Jeep size={size} className={className} />;
+    case 'test':
+      return <Trophy size={size} className={className} />;
+    case 'rest':
+      return <Hammock size={size} className={className} />;
+  }
+}
+
+const GLYPH_PX = { sm: 22, md: 34, lg: 50 } as const;
+
 export function KindGlyph({ kind, size = 'md' }: { kind: SessionKind | 'rest'; size?: 'sm' | 'md' | 'lg' }) {
   return (
     <span className={`glyph glyph-${size} ${kindClass(kind)}`} aria-hidden="true">
-      {KIND_GLYPH[kind]}
+      <KindArt kind={kind} size={GLYPH_PX[size]} className={size === 'sm' ? '' : 'sticker'} />
     </span>
   );
 }
@@ -41,22 +58,22 @@ export function StatusChip({ r }: { r: ResolvedWorkout }) {
     <span className="status-chips">
       {r.effectiveStatus === 'completed' && (
         <span className="chip ok">
-          <Check size={12} /> Done
+          <Check size={13} /> Done
         </span>
       )}
       {r.effectiveStatus === 'skipped' && (
         <span className="chip">
-          <SkipForward size={12} /> Skipped
+          <SkipForward size={13} /> Skipped
         </span>
       )}
       {r.effectiveStatus === 'paused' && (
         <span className="chip">
-          <Pause size={12} /> Paused
+          <Pause size={13} /> Paused
         </span>
       )}
       {r.holiday === 'easy' && (
         <span className="chip accent">
-          <Plane size={12} /> Easy only
+          <CoconutDrink size={14} /> Easy only
         </span>
       )}
       {moved && r.effectiveStatus !== 'completed' && (
@@ -69,5 +86,5 @@ export function StatusChip({ r }: { r: ResolvedWorkout }) {
 }
 
 export function RestGlyph() {
-  return <Moon size={18} aria-hidden="true" />;
+  return <Hammock size={22} aria-hidden="true" />;
 }

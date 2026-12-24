@@ -1,10 +1,12 @@
-import { Plane, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useStore } from '../../app/store';
 import { Seg } from '../../components/controls';
 import { addDays, compareISO, formatDayMonth, isISODate } from '../../domain/dates';
 import { newId } from '../../domain/ids';
 import type { HolidayMode } from '../../domain/types';
+import { Palm } from '../../theme/art';
+import { sfx } from '../../theme/sound';
 import './holiday.css';
 
 const MODE_LABEL: Record<HolidayMode, string> = { all: 'All workouts', easy: 'Easy only', break: 'Full break' };
@@ -25,16 +27,16 @@ export function HolidayPanel() {
     <section className="holiday hud" aria-labelledby="holiday-h">
       <div className="section-head">
         <h2 id="holiday-h" className="eyebrow">
-          <Plane size={13} /> Travel / Holiday mode
+          <Palm size={20} /> Travel / Holiday mode
         </h2>
         {!adding && (
-          <button className="btn sm" onClick={() => setAdding(true)} id="holiday-add">
+          <button className="btn sm lagoon" onClick={() => setAdding(true)} id="holiday-add">
             <Plus size={14} /> Add range
           </button>
         )}
       </div>
 
-      {state.holidays.length === 0 && !adding && <p className="muted small">Mark trips so Speed/Long runs soften to Easy, or pause entirely without breaking your streak.</p>}
+      {state.holidays.length === 0 && !adding && <p className="muted small">Mark island trips so Speed/Long runs soften to Easy, or pause entirely without breaking your streak.</p>}
 
       <ul className="hol-list">
         {state.holidays.map((h) => (
@@ -52,15 +54,24 @@ export function HolidayPanel() {
               className="switch hol-switch"
               aria-label={`${h.active ? 'Disable' : 'Enable'} ${h.label || 'holiday'}`}
               id={`hol-toggle-${h.id}`}
-              onClick={() =>
+              onClick={() => {
+                sfx(!h.active ? 'toggleOn' : 'toggleOff');
                 setHolidays(h.active ? 'Holiday off · original plan restored' : 'Holiday on', (hs, now) =>
                   hs.map((x) => (x.id === h.id ? { ...x, active: !x.active, updatedAt: now } : x)),
-                )
-              }
+                );
+              }}
             >
               <span className="track" aria-hidden="true" />
             </button>
-            <button className="icon-btn" aria-label="Delete range" id={`hol-del-${h.id}`} onClick={() => setHolidays('Holiday range removed', (hs) => hs.filter((x) => x.id !== h.id))}>
+            <button
+              className="icon-btn"
+              aria-label="Delete range"
+              id={`hol-del-${h.id}`}
+              onClick={() => {
+                sfx('skip');
+                setHolidays('Holiday range removed', (hs) => hs.filter((x) => x.id !== h.id));
+              }}
+            >
               <Trash2 size={17} />
             </button>
           </li>
@@ -73,6 +84,7 @@ export function HolidayPanel() {
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
+            sfx('save');
             setHolidays(`${MODE_LABEL[mode]} set for ${affected(start, end)} runs`, (hs, now) => [
               ...hs,
               { id: newId(), updatedAt: now, start, end, mode, label: label.trim() || undefined, active: true },
@@ -104,14 +116,14 @@ export function HolidayPanel() {
           />
           <label className="field">
             <span>Label (optional)</span>
-            <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Tokyo trip" id="hol-label" maxLength={40} />
+            <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Road to Hāna" id="hol-label" maxLength={40} />
           </label>
           {!valid && <p className="small warn-text">End date must be on/after start date.</p>}
           <div className="hol-actions">
             <button type="button" className="btn ghost" onClick={() => setAdding(false)}>
               Cancel
             </button>
-            <button type="submit" className="btn primary" disabled={!valid} id="hol-save">
+            <button type="submit" className="btn pineapple" disabled={!valid} id="hol-save">
               Save range
             </button>
           </div>

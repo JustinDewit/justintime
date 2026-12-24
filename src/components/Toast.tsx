@@ -1,5 +1,7 @@
 import { RotateCcw, TriangleAlert, X } from 'lucide-react';
 import { UNDO_MS, useStore } from '../app/store';
+import { sfx } from '../theme/sound';
+import { WaterBar } from './Water';
 
 export function Toast() {
   const { toast, undo, dismissToast } = useStore();
@@ -16,7 +18,14 @@ export function Toast() {
           )}
         </div>
         {toast.undo ? (
-          <button className="btn sm primary" onClick={undo} id="toast-undo">
+          <button
+            className="btn sm lagoon"
+            onClick={() => {
+              sfx('undo');
+              undo();
+            }}
+            id="toast-undo"
+          >
             <RotateCcw size={14} /> Undo
           </button>
         ) : (
@@ -24,7 +33,7 @@ export function Toast() {
             <X size={18} />
           </button>
         )}
-        {toast.undo && <span className="toast-timer" style={{ animationDuration: `${UNDO_MS}ms` }} />}
+        {toast.undo && <WaterBar value={1} drainMs={UNDO_MS} height={7} className="toast-water" />}
       </div>
     </div>
   );

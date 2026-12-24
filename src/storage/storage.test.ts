@@ -50,7 +50,22 @@ describe('migrations', () => {
     expect(out.holidays[0].id).toBeTruthy();
     expect(out.holidays[0].active).toBe(true);
     expect(out.prefs.treadmill).toBe(true);
-    expect(out.prefs.beeps).toBe(true);
+    expect(out.prefs.sound).toBe(true);
+    expect(out.prefs.welcomeTune).toBe(true);
+    expect('beeps' in out.prefs).toBe(false);
+  });
+  it('v2 → v3 maps beeps to sound and adds welcomeTune', () => {
+    const s = createInitialState(defaultSettings('2026-12-24'));
+    const { sound: _s, welcomeTune: _w, ...prefsV2 } = s.prefs;
+    const off = migrate({ ...s, schemaVersion: 2, prefs: { ...prefsV2, beeps: false } });
+    expect(off.schemaVersion).toBe(3);
+    expect(off.prefs.sound).toBe(false);
+    expect(off.prefs.welcomeTune).toBe(true);
+    expect('beeps' in off.prefs).toBe(false);
+    expect(off.workouts).toHaveLength(24);
+    const missing = migrate({ ...s, schemaVersion: 2, prefs: { ...prefsV2 } });
+    expect(missing.prefs.sound).toBe(true);
+    expect(missing.prefs.welcomeTune).toBe(true);
   });
   it('rejects newer schema versions and garbage', () => {
     expect(() => migrate({ schemaVersion: 999 })).toThrow(MigrationError);

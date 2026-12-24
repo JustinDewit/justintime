@@ -5,6 +5,8 @@ import { Seg } from '../../components/controls';
 import { Sheet } from '../../components/Sheet';
 import { completeWorkout } from '../../domain/schedule';
 import type { Feel } from '../../domain/types';
+import { Shaka } from '../../theme/art';
+import { sfx } from '../../theme/sound';
 
 /** One-tap completion with optional feedback + actuals. */
 export function CompleteSheet() {
@@ -39,7 +41,8 @@ export function CompleteSheet() {
       avgHr: num(hr),
       note: note.trim() || undefined,
     };
-    act(`${p.title.split(' · ')[0]} complete ✓`, (ws, now) => completeWorkout(ws, r.workout.id, log, now));
+    sfx('celebrate');
+    act(`${p.title.split(' · ')[0]} complete — shaka!`, (ws, now) => completeWorkout(ws, r.workout.id, log, now));
     navigator.vibrate?.([10, 40, 18]);
     close();
     openDetail(null);
@@ -76,10 +79,10 @@ export function CompleteSheet() {
         </div>
         <label className="field">
           <span>Note</span>
-          <input className="input note-input" maxLength={120} placeholder="One line — e.g. windy, legs heavy" value={note} onChange={(e) => setNote(e.target.value)} id="c-note" />
+          <input className="input note-input" maxLength={120} placeholder="One line — e.g. ocean breeze, legs strong" value={note} onChange={(e) => setNote(e.target.value)} id="c-note" />
         </label>
-        <button className="btn primary block" onClick={save} id="c-save">
-          Mark complete
+        <button className="btn coconut block" onClick={save} id="c-save">
+          <Shaka size={22} /> Mark complete
         </button>
       </div>
     </Sheet>

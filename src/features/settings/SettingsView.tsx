@@ -1,18 +1,4 @@
-import {
-  CalendarRange,
-  ChevronDown,
-  Database,
-  Download,
-  FlaskConical,
-  HardDriveDownload,
-  MonitorSmartphone,
-  RefreshCw,
-  ShieldCheck,
-  ShieldAlert,
-  SlidersHorizontal,
-  ThermometerSun,
-  Upload,
-} from 'lucide-react';
+import { ChevronDown, Download, RefreshCw, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
 import { useRef } from 'react';
 import { usePwa } from '../../app/pwa';
 import { useStore } from '../../app/store';
@@ -22,6 +8,8 @@ import { WEEKDAY_SHORT, formatShort } from '../../domain/dates';
 import { buildIcs } from '../../integrations/calendar/icsExport';
 import { deliverFile } from '../../lib/deliver';
 import { exportBackup, importBackupFile, persistLabel, seedDemoWeek4 } from '../../storage';
+import { ArtGallery, Calendar, CoconutDrink, Compass, ShaveIce, Sun, Tiki, Ukulele, Wave } from '../../theme/art';
+import { playWelcomeTune, sfx, unlockAudio } from '../../theme/sound';
 import { HeatAdjuster } from '../workout-detail/HeatAdjuster';
 import './settings.css';
 
@@ -37,8 +25,10 @@ export function SettingsView() {
     if (!f) return;
     try {
       const next = await importBackupFile(f);
+      sfx('save');
       replaceState(next, `Backup restored · ${next.workouts.length} sessions`);
     } catch (err) {
+      sfx('error');
       notify('Import failed', (err as Error).message);
     } finally {
       if (fileRef.current) fileRef.current.value = '';
@@ -47,11 +37,13 @@ export function SettingsView() {
 
   return (
     <div className="view settings-view">
-      <h1 className="view-title rise">Settings</h1>
+      <h1 className="view-title rise">
+        <Ukulele size={34} className="sticker" /> Settings
+      </h1>
 
       <section className="hud set-sec" aria-labelledby="set-plan">
         <h2 id="set-plan" className="eyebrow">
-          <SlidersHorizontal size={13} /> Plan
+          <Compass size={18} /> Plan
         </h2>
         <dl className="kv num">
           <div>
@@ -75,36 +67,53 @@ export function SettingsView() {
             </dd>
           </div>
         </dl>
-        <button className="btn block" onClick={() => openSetup(true)} id="set-edit-plan">
-          Edit plan & calibration
+        <button className="btn pineapple block" onClick={() => openSetup(true)} id="set-edit-plan">
+          Edit plan &amp; calibration
         </button>
       </section>
 
       <section className="hud set-sec" aria-labelledby="set-display">
         <h2 id="set-display" className="eyebrow">
-          <MonitorSmartphone size={13} /> Display & training
+          <Sun size={18} /> Display, sound &amp; training
         </h2>
         <Switch
           id="set-battery"
           checked={p.batterySaver}
           onChange={(v) => setPrefs({ batterySaver: v })}
-          label="Battery saver · outdoor high-contrast"
-          hint="Freezes the animated backdrop, removes blur, boosts contrast for sunlight"
+          label="Battery saver · Maui sun contrast"
+          hint="Freezes the animated scene, removes blur, boosts contrast"
         />
         <Switch id="set-treadmill" checked={p.treadmill} onChange={(v) => setPrefs({ treadmill: v })} label="Treadmill mode" hint="Show km/h alongside min/km everywhere" />
-        <Switch id="set-beeps" checked={p.beeps} onChange={(v) => setPrefs({ beeps: v })} label="Guided view beeps" hint="Short Web Audio tones on step changes" />
+        <Switch id="set-sound" checked={p.sound} onChange={(v) => setPrefs({ sound: v })} label="Island sounds" hint="Ukulele, waves, steel drums & coconut taps" />
+        <Switch
+          id="set-welcome"
+          checked={p.welcomeTune}
+          onChange={(v) => setPrefs({ welcomeTune: v })}
+          label="Aloha welcome tune"
+          hint="Play a Hawaiian ukulele tune when the app opens"
+        />
+        <button
+          className="btn sm lagoon block"
+          onClick={() => {
+            unlockAudio();
+            void playWelcomeTune({ force: true });
+          }}
+          id="set-play-tune"
+        >
+          <Ukulele size={18} /> Play Aloha tune
+        </button>
       </section>
 
       <section className="hud set-sec" aria-labelledby="set-heat">
         <h2 id="set-heat" className="eyebrow">
-          <ThermometerSun size={13} /> Heat adjuster (global)
+          <ShaveIce size={18} /> Heat adjuster (global)
         </h2>
         <HeatAdjuster enabled={p.heatGlobal} onToggle={(v) => setPrefs({ heatGlobal: v })} />
       </section>
 
       <section className="hud set-sec" aria-labelledby="set-data">
         <h2 id="set-data" className="eyebrow">
-          <Database size={13} /> Storage & backup
+          <CoconutDrink size={18} /> Storage &amp; backup
         </h2>
         <p className={`persist ${persist}`}>
           {persist === 'persisted' ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
@@ -115,7 +124,10 @@ export function SettingsView() {
             className="btn sm"
             onClick={async () => {
               const r = await exportBackup(state);
-              if (r !== 'cancelled') notify(r === 'shared' ? 'Backup shared' : 'Backup downloaded');
+              if (r !== 'cancelled') {
+                sfx('export');
+                notify(r === 'shared' ? 'Backup shared' : 'Backup downloaded');
+              }
             }}
             id="set-export"
           >
@@ -126,15 +138,22 @@ export function SettingsView() {
           </button>
           <input ref={fileRef} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => onImport(e.target.files?.[0])} id="set-import-file" />
         </div>
-        <button className="btn sm block" onClick={() => deliverFile(buildIcs(resolved), 'justintime-8-week-plan.ics', 'text/calendar')} id="set-ics">
-          <CalendarRange size={14} /> Full 8-week plan .ics
+        <button
+          className="btn sm block"
+          onClick={() => {
+            sfx('export');
+            void deliverFile(buildIcs(resolved), 'justintime-8-week-plan.ics', 'text/calendar');
+          }}
+          id="set-ics"
+        >
+          <Calendar size={16} /> Full 8-week plan .ics
         </button>
         <p className="small muted">Backups share straight to Drive/Files on Android; desktop downloads a file. Data never leaves your device otherwise.</p>
       </section>
 
       <section className="hud set-sec" aria-labelledby="set-app">
         <h2 id="set-app" className="eyebrow">
-          <HardDriveDownload size={13} /> App
+          <Wave size={18} /> App
         </h2>
         <dl className="kv num">
           <div>
@@ -163,20 +182,40 @@ export function SettingsView() {
       </section>
 
       <details className="hud set-sec dev">
-        <summary id="dev-tools">
+        <summary id="art-gallery-toggle">
           <span className="eyebrow">
-            <FlaskConical size={13} /> Developer tools
+            <Tiki size={18} /> Island sticker gallery
           </span>
           <ChevronDown size={16} />
         </summary>
         <div className="dev-body">
-          <button className="btn sm block" onClick={() => replaceState(seedDemoWeek4(today), 'Demo Week 4 seeded')} id="dev-seed">
+          <ArtGallery />
+        </div>
+      </details>
+
+      <details className="hud set-sec dev">
+        <summary id="dev-tools">
+          <span className="eyebrow">Developer tools</span>
+          <ChevronDown size={16} />
+        </summary>
+        <div className="dev-body">
+          <button
+            className="btn sm block"
+            onClick={() => {
+              sfx('celebrate');
+              replaceState(seedDemoWeek4(today), 'Demo Week 4 seeded');
+            }}
+            id="dev-seed"
+          >
             Seed demo Week 4 data
           </button>
           <button
             className="btn sm block danger"
             onClick={() => {
-              if (window.confirm('Reset to a blank plan? All logs, moves and holidays will be cleared (you can Undo for 6 s).')) resetBlank();
+              if (window.confirm('Reset to a blank plan? All logs, moves and holidays will be cleared (you can Undo for 6 s).')) {
+                sfx('skip');
+                resetBlank();
+              }
             }}
             id="dev-reset"
           >

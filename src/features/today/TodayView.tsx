@@ -1,7 +1,8 @@
-import { ChevronRight, Play, Sparkles, ThermometerSun, TriangleAlert, X } from 'lucide-react';
+import { ChevronRight, Play, ThermometerSun, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
-import { KindGlyph, PaceReadout, StatusChip, kindClass } from '../../components/workoutBits';
+import { WaterBar } from '../../components/Water';
+import { KindArt, KindGlyph, PaceReadout, StatusChip, kindClass } from '../../components/workoutBits';
 import {
   WEEKDAY_LONG,
   WEEKDAY_SHORT,
@@ -18,6 +19,8 @@ import { formatDistance, formatDuration } from '../../domain/pace';
 import { PLAN_WEEKS } from '../../domain/plan';
 import { computeStats } from '../../domain/stats';
 import type { ResolvedWorkout } from '../../domain/resolve';
+import { CoconutDrink, Fire, Hibiscus, Kettlebell, Pineapple } from '../../theme/art';
+import { MOODS } from '../../theme/moods';
 import { Roadmap } from '../week-board/Roadmap';
 import './today.css';
 
@@ -31,15 +34,18 @@ export function TodayView() {
   const next = resolved.find((r) => r.workout.date > today && r.effectiveStatus === 'planned');
   const stats = computeStats(resolved, today, start);
   const ws = stats.weeks[week - 1];
+  const mood = primary ? primary.mood : 'rest';
+  const weekRatio = ws.targetKm > 0 ? Math.min(1, ws.doneKm / ws.targetKm) : 0;
 
   return (
     <div className="view today-view">
       <section className="today-date rise" aria-label="Date">
         <div>
           <div className="eyebrow">
-            {rawWeek < 1 ? `Plan starts in ${diffDays(today, start)} days` : rawWeek > PLAN_WEEKS ? 'Plan complete' : `Week ${week} of ${PLAN_WEEKS}`}
+            {rawWeek < 1 ? `Plan starts in ${diffDays(today, start)} days` : rawWeek > PLAN_WEEKS ? 'Plan complete!' : `Week ${week} of ${PLAN_WEEKS}`}
           </div>
           <h1 className="today-dow">{WEEKDAY_LONG[weekday(today)]}</h1>
+          <p className="today-tag">{MOODS[mood].tagline}</p>
         </div>
         <div className="today-dm num">
           <span>{dayOfMonth(today)}</span>
@@ -49,12 +55,27 @@ export function TodayView() {
 
       {primary ? <TodayHero r={primary} /> : <RestHero next={next} />}
 
+      <section className="week-water hud sm rise" aria-label="Weekly water progress">
+        <div className="week-water-head">
+          <span className="eyebrow">
+            Week {week} lagoon · {Math.round(weekRatio * 100)}%
+          </span>
+          <span className="num week-water-km">
+            {ws.doneKm} / {ws.targetKm} km
+            <span className="week-streak">
+              <Fire size={16} /> {stats.streak}
+            </span>
+          </span>
+        </div>
+        <WaterBar value={weekRatio} height={18} label={`Week ${week}: ${ws.doneKm} of ${ws.targetKm} km`} />
+      </section>
+
       {suggestion && (
         <div className="suggest hud sm rise" role="note">
-          <Sparkles size={18} className="suggest-ico" />
+          <Pineapple size={28} className="sticker suggest-ico" />
           <p>{suggestion.message}</p>
           <div className="suggest-actions">
-            <button className="btn sm primary" onClick={acceptSuggestion} id="suggest-apply">
+            <button className="btn sm pineapple" onClick={acceptSuggestion} id="suggest-apply">
               Apply to {suggestion.affected}
             </button>
             <button className="icon-btn" onClick={dismissSuggestion} aria-label="Dismiss suggestion" id="suggest-dismiss">
@@ -66,7 +87,9 @@ export function TodayView() {
 
       <section className="today-week" aria-labelledby="this-week-h">
         <div className="section-head">
-          <h2 id="this-week-h" className="eyebrow">This week</h2>
+          <h2 id="this-week-h" className="eyebrow">
+            <Hibiscus size={18} /> This week
+          </h2>
           <span className="num muted small">
             {ws.doneKm} / {ws.targetKm} km · streak {stats.streak}
           </span>
@@ -76,7 +99,9 @@ export function TodayView() {
 
       <section aria-labelledby="roadmap-h">
         <div className="section-head">
-          <h2 id="roadmap-h" className="eyebrow">8-week roadmap</h2>
+          <h2 id="roadmap-h" className="eyebrow">
+            8-week roadmap
+          </h2>
         </div>
         <Roadmap activeWeek={week} />
       </section>
@@ -93,10 +118,12 @@ function TodayHero({ r }: { r: ResolvedWorkout }) {
   const muted = r.effectiveStatus === 'skipped' || r.effectiveStatus === 'paused';
   return (
     <article className={`hero hud rise ${kindClass(p.kind)}${muted ? ' is-muted' : ''}`} aria-label="Today's workout">
-      <span className="ticks" />
+      <div className="hero-sticker" aria-hidden="true">
+        <KindArt kind={p.kind} size={78} className="sticker bob" />
+      </div>
       <div className="hero-top">
-        <span className="chip accent hero-kind">
-          <KindGlyph kind={p.kind} size="sm" /> {p.kind === 'test' ? 'Test' : p.kind}
+        <span className="chip hero-kind">
+          <KindGlyph kind={p.kind} size="sm" /> {p.kind === 'test' ? 'Race Test' : p.kind}
         </span>
         <StatusChip r={r} />
       </div>
@@ -123,19 +150,19 @@ function TodayHero({ r }: { r: ResolvedWorkout }) {
       </div>
       {heat && heat.slowdown > 0 && (
         <p className="hero-note">
-          <ThermometerSun size={14} /> {heat.label}
+          <ThermometerSun size={15} /> {heat.label}
         </p>
       )}
       {warn && (
         <p className="hero-note warn">
-          <TriangleAlert size={14} /> {warn}
+          <TriangleAlert size={15} /> {warn}
         </p>
       )}
       <div className="hero-actions">
-        <button className="btn primary" onClick={() => openHud(r.workout.id)} disabled={muted} id="hero-start">
+        <button className="btn pineapple" onClick={() => openHud(r.workout.id)} disabled={muted} id="hero-start">
           <Play size={16} /> Start guided
         </button>
-        <button className="btn" onClick={() => openDetail(r.workout.id)} id="hero-open">
+        <button className="btn coconut" onClick={() => openDetail(r.workout.id)} id="hero-open">
           Details <ChevronRight size={16} />
         </button>
       </div>
@@ -147,14 +174,16 @@ function RestHero({ next }: { next?: ResolvedWorkout }) {
   const { openDetail } = useUi();
   return (
     <article className="hero hud rise k-rest" aria-label="Rest day">
-      <span className="ticks" />
+      <div className="hero-sticker" aria-hidden="true">
+        <CoconutDrink size={68} className="sticker bob" />
+      </div>
       <div className="hero-top">
-        <span className="chip accent hero-kind">
-          <KindGlyph kind="rest" size="sm" /> Recovery
+        <span className="chip hero-kind">
+          <KindGlyph kind="rest" size="sm" /> Beach Day
         </span>
       </div>
-      <h2 className="hero-title">Rest Day</h2>
-      <p className="hero-rest-copy">Adaptation happens now. Sleep, hydrate, optional 20-min walk or mobility.</p>
+      <h2 className="hero-title">Rest Day · Aloha</h2>
+      <p className="hero-rest-copy">Adaptation happens now. Sip something cool, stretch in the sun, or take an easy 20-min beach walk.</p>
       {next && (
         <button className="hero-next" onClick={() => openDetail(next.workout.id)} id="hero-next">
           <span className="eyebrow">Next up · {formatShort(next.workout.date)}</span>
@@ -198,8 +227,12 @@ export function WeekStrip({ week }: { week: number }) {
               </span>
               <KindGlyph kind={kind} />
               <span className="ws-title">{r ? r.prescription.title.split(' · ')[0] : 'Rest'}</span>
-              <span className="ws-metric num">{r ? r.prescription.headline : '—'}</span>
-              {gym && <span className="ws-gym">GYM</span>}
+              <span className="ws-metric num">{r ? r.prescription.headline : 'Aloha'}</span>
+              {gym && (
+                <span className="ws-gym">
+                  <Kettlebell size={13} /> GYM
+                </span>
+              )}
               {rs.length > 1 && <span className="ws-more num">+{rs.length - 1}</span>}
             </button>
           </div>

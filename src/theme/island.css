@@ -1,0 +1,469 @@
+/* ==========================================================================
+   IslandScene — living Maui backdrop (DOM/SVG + CSS transforms only).
+   Sky follows local time of day; sea tint & hero prop follow the active mood.
+   ========================================================================== */
+
+.isl {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.isl-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 50% at 50% 54%, color-mix(in srgb, var(--glow) 60%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 44%, var(--sky-low) 62%, var(--sea-far) 63%);
+  transition: background 600ms ease;
+}
+
+/* Sun / Night sky */
+.isl-sun {
+  position: absolute;
+  top: calc(var(--safe-top) + 46px);
+  left: 16px;
+  filter: drop-shadow(0 0 28px color-mix(in srgb, var(--sun) 70%, transparent));
+  animation: isl-sun-pulse 6s ease-in-out infinite;
+}
+
+.isl-moon {
+  position: absolute;
+  top: calc(var(--safe-top) + 56px);
+  right: 32px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffce0, #f5e2a3);
+  box-shadow: 0 0 32px rgba(255, 243, 196, 0.7);
+}
+
+.isl-stars {
+  position: absolute;
+  inset: 0 0 46% 0;
+  background-image:
+    radial-gradient(2px 2px at 14% 22%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 32% 14%, #fff, transparent),
+    radial-gradient(2px 2px at 56% 18%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 78% 12%, #fff, transparent),
+    radial-gradient(2px 2px at 88% 30%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 42% 34%, #fff, transparent),
+    radial-gradient(2px 2px at 22% 40%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 68% 38%, #fff, transparent);
+  opacity: 0.75;
+}
+
+/* Drifting clouds */
+.isl-cloud {
+  position: absolute;
+  opacity: 0.92;
+  will-change: transform;
+}
+
+.isl-cloud.c1 {
+  top: calc(var(--safe-top) + 52px);
+  left: -130px;
+  animation: isl-drift 48s linear infinite;
+}
+
+.isl-cloud.c2 {
+  top: calc(var(--safe-top) + 108px);
+  left: -100px;
+  opacity: 0.82;
+  animation: isl-drift 68s linear -24s infinite;
+}
+
+.isl-cloud.c3 {
+  top: calc(var(--safe-top) + 74px);
+  left: -80px;
+  opacity: 0.7;
+  animation: isl-drift 84s linear -52s infinite;
+}
+
+/* Haleakalā volcano + distant Maui islet on the horizon */
+.isl-volcano {
+  position: absolute;
+  bottom: 40%;
+  left: -38px;
+  transform-origin: bottom center;
+  opacity: 0.95;
+}
+
+.isl-islet {
+  position: absolute;
+  bottom: 44%;
+  right: 12%;
+  width: 96px;
+  height: 28px;
+  border-radius: 70% 80% 0 0;
+  background: linear-gradient(180deg, #4db89c, #2f9086);
+  opacity: 0.48;
+}
+
+/* Ocean band */
+.isl-sea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56%;
+  bottom: 18%;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sea-far) 0%, var(--sea-near) 68%, #90eef2 100%);
+  border-top: 2px solid rgba(255, 255, 255, 0.45);
+}
+
+.isl-wave {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 8 Q16 2 32 8 T64 8' fill='none' stroke='white' stroke-opacity='.55' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")
+    repeat-x 0 0 / 64px 16px;
+  will-change: transform;
+}
+
+.isl-wave.w1 {
+  top: 12%;
+  opacity: 0.55;
+  animation: isl-wave-x 11s linear infinite;
+}
+
+.isl-wave.w2 {
+  top: 38%;
+  opacity: 0.7;
+  animation: isl-wave-x 8s linear reverse infinite;
+}
+
+.isl-wave.w3 {
+  top: 66%;
+  opacity: 0.85;
+  animation: isl-wave-x 6.5s linear infinite;
+}
+
+.isl-sparkle {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(4px 2px at 20% 24%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(6px 2px at 64% 18%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(5px 2px at 44% 52%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(4px 2px at 82% 46%, rgba(255, 255, 255, 0.65), transparent);
+  animation: isl-sparkle 4s ease-in-out infinite;
+}
+
+.isl-whale {
+  position: absolute;
+  right: 12%;
+  top: 14%;
+  opacity: 0.88;
+  animation: isl-bob 6s ease-in-out infinite;
+}
+
+.isl-dolphin {
+  position: absolute;
+  left: 16%;
+  top: 34%;
+  opacity: 0.85;
+  animation: isl-arc 9s ease-in-out infinite;
+}
+
+/* Beach / sand band */
+.isl-sand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 76%;
+  bottom: 0;
+  background: linear-gradient(180deg, #fff1ca 0%, #ffe3a6 40%, #f5cb7d 100%);
+}
+
+.isl-wet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 28px;
+  background: linear-gradient(180deg, rgba(143, 227, 255, 0.55), rgba(227, 190, 120, 0.35), transparent);
+}
+
+.isl-foam {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: -10px;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='22' viewBox='0 0 72 22'%3E%3Cpath d='M0 10 Q18 2 36 10 T72 10 V22 H0Z' fill='%23fff8e8' fill-opacity='.92'/%3E%3C/svg%3E")
+    repeat-x 0 0 / 72px 22px;
+  animation: isl-lap 5.2s ease-in-out infinite;
+}
+
+/* Mood hero props */
+.isl-hero {
+  position: absolute;
+  z-index: 2;
+}
+
+.isl-surf {
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 98px;
+  animation: isl-bob 4s ease-in-out infinite;
+}
+
+.isl-surf-wave {
+  position: absolute;
+  bottom: 0;
+  left: 4px;
+}
+
+.isl-surf-board {
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  transform-origin: bottom center;
+  animation: isl-rock 3.4s ease-in-out infinite;
+}
+
+.isl-honu {
+  left: 50%;
+  top: 26%;
+  animation: isl-glide 16s ease-in-out infinite;
+}
+
+.isl-jeep {
+  left: 52%;
+  top: 22%;
+  transform: translateX(-50%);
+  animation: isl-cruise 18s linear infinite;
+}
+
+.isl-dust {
+  position: absolute;
+  left: -14px;
+  bottom: 10px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 244, 214, 0.85);
+  animation: isl-dust 1.4s ease-out infinite;
+}
+
+.isl-hammock {
+  left: 50%;
+  top: -30px;
+  transform: translateX(-50%);
+}
+
+/* Beach props */
+.isl-umbrella {
+  position: absolute;
+  left: 6%;
+  top: -22px;
+  opacity: 0.9;
+}
+
+.isl-shell {
+  position: absolute;
+  right: 12%;
+  bottom: 84px;
+  opacity: 0.88;
+}
+
+.isl-star {
+  position: absolute;
+  left: 16%;
+  bottom: 88px;
+  opacity: 0.88;
+}
+
+.isl-crab {
+  position: absolute;
+  right: 26%;
+  bottom: 92px;
+  animation: isl-scuttle 8s ease-in-out infinite;
+}
+
+/* Framing palms */
+.isl-palm {
+  position: absolute;
+  top: 16%;
+  opacity: 0.92;
+  filter: drop-shadow(0 6px 10px rgba(22, 50, 79, 0.14));
+}
+
+.isl-palm.left {
+  left: -78px;
+  transform-origin: bottom center;
+  animation: isl-sway 7s ease-in-out infinite;
+}
+
+.isl-palm.right {
+  right: -70px;
+  transform: scaleX(-1);
+  transform-origin: bottom center;
+  animation: isl-sway-r 8.2s ease-in-out infinite;
+}
+
+/* Gentle sunlit veil so foreground cards pop cleanly */
+.isl-haze {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 250, 240, 0.08) 0%, rgba(255, 250, 240, 0.22) 60%, rgba(255, 244, 220, 0.3) 100%);
+}
+
+:root.hc .isl-haze {
+  background: rgba(255, 250, 240, 0.78);
+}
+
+/* Frozen / battery-saver / reduced motion */
+.isl.frozen *,
+:root.lite .isl * {
+  animation: none !important;
+}
+
+/* Animations (transforms/opacity only) */
+@keyframes isl-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100vw + 260px));
+  }
+}
+
+@keyframes isl-sun-pulse {
+  0%,
+  100% {
+    transform: scale(1) rotate(-3deg);
+  }
+  50% {
+    transform: scale(1.06) rotate(4deg);
+  }
+}
+
+@keyframes isl-wave-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(64px);
+  }
+}
+
+@keyframes isl-lap {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@keyframes isl-sparkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes isl-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes isl-rock {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes isl-arc {
+  0%,
+  100% {
+    transform: translate(0, 8px) rotate(-14deg);
+  }
+  50% {
+    transform: translate(18px, -12px) rotate(12deg);
+  }
+}
+
+@keyframes isl-glide {
+  0%,
+  100% {
+    transform: translate(-60px, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate(20px, -10px) rotate(6deg);
+  }
+}
+
+@keyframes isl-cruise {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  25% {
+    transform: translateX(-42%) translateY(-2px);
+  }
+  75% {
+    transform: translateX(-58%) translateY(-2px);
+  }
+}
+
+@keyframes isl-dust {
+  from {
+    transform: scale(0.5) translate(0, 0);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.6) translate(-18px, -10px);
+    opacity: 0;
+  }
+}
+
+@keyframes isl-scuttle {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-18px);
+  }
+}
+
+@keyframes isl-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes isl-sway-r {
+  0%,
+  100% {
+    transform: scaleX(-1) rotate(-2deg);
+  }
+  50% {
+    transform: scaleX(-1) rotate(3deg);
+  }
+}
