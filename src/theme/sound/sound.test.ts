@@ -133,6 +133,7 @@ describe('island sound kit & art library', () => {
       'Surfboard',
       'Jeep',
       'Ukulele',
+      'Piano',
       'Tiki',
       'Umbrella',
       'Sandcastle',
@@ -150,5 +151,62 @@ describe('island sound kit & art library', () => {
     for (const key of required) {
       expect(typeof ART[key], key).toBe('function');
     }
+  });
+});
+
+describe('jam studio synth voices & sequencer', () => {
+  it('renders piano and epiano voices cleanly with valid AudioParams', async () => {
+    const { piano, epiano, hz } = await import('./synth');
+    const p = makeStubOut();
+    expect(() => piano(p.out, 0, hz('C4'))).not.toThrow();
+    expect(p.created.osc + p.created.buf).toBeGreaterThan(3);
+
+    const ep = makeStubOut();
+    expect(() => epiano(ep.out, 0, hz('F4'))).not.toThrow();
+    expect(ep.created.osc).toBeGreaterThan(3);
+  });
+
+  it('schedules every chord in KEY_INFO for ukulele and piano', async () => {
+    const { KEY_INFO, scheduleJamEvent } = await import('./jam');
+    for (const meta of Object.values(KEY_INFO)) {
+      for (const chord of meta.chords) {
+        const u = makeStubOut();
+        expect(() => scheduleJamEvent(u.out, 0, { id: 't', takeId: 1, beat: 0, instrument: 'ukulele', kind: 'chord', chord }), `uke ${chord}`).not.toThrow();
+        expect(u.created.buf).toBeGreaterThan(0);
+
+        const p = makeStubOut();
+        expect(() => scheduleJamEvent(p.out, 0, { id: 't', takeId: 1, beat: 0, instrument: 'piano', kind: 'chord', chord }), `piano ${chord}`).not.toThrow();
+        expect(p.created.osc).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('schedules all 16 groove steps for chill, bounce, and surf', async () => {
+    const { scheduleGrooveStep } = await import('./jam');
+    for (const groove of ['chill', 'bounce', 'surf'] as const) {
+      const s = makeStubOut();
+      for (let i = 0; i < 16; i++) {
+        expect(() => scheduleGrooveStep(s.out, i * 0.125, groove, i), `${groove} step ${i}`).not.toThrow();
+      }
+      expect(s.created.osc + s.created.buf).toBeGreaterThan(0);
+    }
+  });
+
+  it('schedules every starter preset tune cleanly with >15 audio nodes', async () => {
+    const { PRESET_TUNES, scheduleTunePass } = await import('./jam');
+    expect(PRESET_TUNES).toHaveLength(3);
+    for (const tune of PRESET_TUNES) {
+      const s = makeStubOut();
+      const dur = scheduleTunePass(s.out, 0, tune);
+      expect(dur).toBeGreaterThan(0);
+      expect(s.created.osc + s.created.buf, tune.name).toBeGreaterThan(15);
+    }
+  });
+
+  it('quantizes and wraps beats modulo totalBeats', async () => {
+    const { quantizeBeat } = await import('./jam');
+    expect(quantizeBeat(0.13, 16, 4)).toBe(0.25);
+    expect(quantizeBeat(15.95, 16, 4)).toBe(0);
+    expect(quantizeBeat(-0.2, 16, 4)).toBe(15.75);
   });
 });

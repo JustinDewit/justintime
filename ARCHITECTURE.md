@@ -29,10 +29,10 @@ flowchart TD
 4. **Theme (`src/theme`)**:
    - `moods.ts` — 4 island palettes (`speed` Surf’s Up, `easy` Lagoon, `long` Road to Hāna, `rest` Beach Day) + local time-of-day `SKIES` (`dawn`/`day`/`golden`/`night`).
    - `IslandScene.tsx` + `island.css` — layered DOM/SVG Maui backdrop (CSS transform animations only, frozen in `.lite`).
-   - `art/` — 41 inline SVG sticker components (`Pineapple`, `Coconut`, `Surfboard`, `Jeep`, `Honu`, `Whale`, `Ukulele`, `ShaveIce`, `Kettlebell`, etc.) + `ArtGallery`.
-   - `sound/` — zero-asset Web Audio engine (`engine.ts` master gain `0.62` + compressor/unlock, `synth.ts` Karplus-Strong uke/steel drum/wave/conch/bonk/bloop voices, `sfx.ts` mapped UI cues with immediate first-tap unlock replay, `welcome.ts` ~9 s Hawaiian startup/resume tune, `useSound.ts` `useGlobalAudioUnlock` + `useWelcomeTune`).
+   - `art/` — 42 inline SVG sticker components (`Pineapple`, `Coconut`, `Surfboard`, `Jeep`, `Honu`, `Whale`, `Ukulele`, `Piano`, `ShaveIce`, `Kettlebell`, etc.) + `ArtGallery`.
+   - `sound/` — zero-asset Web Audio engine (`engine.ts` master gain `0.62` + compressor/unlock, `synth.ts` Karplus-Strong uke/`piano`/`epiano`/steel drum/wave/conch/bonk/bloop voices, `sfx.ts` mapped UI cues, `jam.ts` pure chords/grooves/sequencer/starter tunes, `welcome.ts` ~9 s Hawaiian startup/resume tune, `useSound.ts` `useGlobalAudioUnlock` + `useWelcomeTune`).
 5. **Shared UI (`src/components`)** — `RunnerAvatar.tsx` + `avatar.css` (6 animated 512×512 WebP portraits in `public/avatars/`), `Water.tsx` (`WaterBar` glass tube + `drainMs`, `WaterColumn` tide gauge), `AlohaSplash.tsx` (onboarding & returning *Welcome Back!* splash with avatar + 1-tap audio unlock/tune), `workoutBits.tsx`, `Sheet.tsx`, `controls.tsx`, `Toast.tsx`.
-6. **Features** — read `state` + `resolveAll(state)` and call actions. They never persist directly.
+6. **Features** — read `state` + `resolveAll(state)` and call actions. They never persist directly. `features/jam-studio/` (`JamDock` + `JamStudio`) stores user tunes separately under `justintime:tunes`.
 
 ## Data flow of a mutation
 `WeekBoard` drag (0 ms instant via `[data-drag-handle]` `bypassActivationConstraint`, or 180 ms hold anywhere on card) → `DragOverlay` drop (`pointerWithin` → `closestCenter`) → `sfx('drop')` → `useScheduleActions().placeOn(id, date)` (swap if occupied) → `sfx('move'|'swap')` → `act(label, (workouts, now) => moveWorkout(workouts, id, date, now))` → domain returns new state (with `updatedAt` bumped) → repository `save` → render → Undo toast drains a `WaterBar` for 6 s.

@@ -21,6 +21,8 @@ interface UiValue {
   openHud: (id: string | null, heat?: boolean) => void;
   setupOpen: boolean;
   openSetup: (open: boolean) => void;
+  jamInstrument: 'ukulele' | 'piano' | null;
+  openJam: (inst: 'ukulele' | 'piano' | null) => void;
 }
 
 const Ctx = createContext<UiValue | null>(null);
@@ -36,9 +38,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const hudHeat = hud.heat;
   const openHud = useCallback((id: string | null, heat?: boolean) => setHud({ id, heat }), []);
   const [setupOpen, openSetup] = useState(false);
+  const [jamInstrument, openJam] = useState<'ukulele' | 'piano' | null>(null);
   const value = useMemo(
-    () => ({ tab, setTab, planWeek, setPlanWeek, detailId, openDetail, actionsId, openActions, completeId, openComplete, hudId, hudHeat, openHud, setupOpen, openSetup }),
-    [tab, planWeek, detailId, actionsId, completeId, hudId, hudHeat, openHud, setupOpen],
+    () => ({ tab, setTab, planWeek, setPlanWeek, detailId, openDetail, actionsId, openActions, completeId, openComplete, hudId, hudHeat, openHud, setupOpen, openSetup, jamInstrument, openJam }),
+    [tab, planWeek, detailId, actionsId, completeId, hudId, hudHeat, openHud, setupOpen, jamInstrument],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

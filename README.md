@@ -6,7 +6,8 @@ An offline-first, install-to-home-screen PWA for structured running plans — **
 
 ## Features
 - **Sunny Maui living backdrop** — time-of-day sky (dawn, sunny day, golden hour, starry night), drifting clouds, Haleakalā volcano, ocean waves, whale & dolphin, swaying palms, and a mood-matched beach prop (surfboard for Speed, honu turtle for Easy, offroad jeep for Long, hammock for Rest).
-- **6 animated Maui runner avatars + 41 tropical stickers** — custom anime runner poses (`welcome`, `speed`, `easy`, `long`, `rest`, `celebrate`) animated with CSS motion & particles across Splash, Today, Detail, Guided View (switches live per step!), Complete Sheet, and Stats, plus 41 island stickers (view everything in Settings → *Runner avatars & sticker gallery*).
+- **6 animated Maui runner avatars + 42 tropical stickers** — custom anime runner poses (`welcome`, `speed`, `easy`, `long`, `rest`, `celebrate`) animated with CSS motion & particles across Splash, Today, Detail, Guided View (switches live per step!), Complete Sheet, and Stats, plus 42 island stickers incl. Ukulele & Piano (view everything in Settings → *Runner avatars & sticker gallery*).
+- **Maui Jam Studio (Ukulele · Piano · Steel Pan)** — floating **Ukulele** (left) and **Piano** (right) triggers on the sides open a full offline music studio! Strum 4 interactive koa-wood ukulele strings or tap chords, play a 10-white/7-black **Island Piano** or **Sunset Rhodes** keyboard with left-hand chords and slide glissando, jam on **Steel Pan**, layer/loop whole tunes with **Rec/Overdub**, grooves (`Chill`, `Bounce`, `Surf`), multi-track Song Roll, 3 starter tunes (*Maui Sunrise*, *Lagoon Chill*, *Haleakalā Sunset*), and save your tunes locally.
 - **Island controls & water progress** — pineapple primary buttons, coconut complete & menu buttons, surfboard toggles, sandbar segmented controls, horizontal water-tube progress bars (with waves, bubbles, and draining Undo timer), and vertical tide-gauge charts in Stats (scrollable for long plans).
 - **Welcome-back tune & onboarding sound kit** — 100% synthesized Web Audio (zero audio files, works completely offline): ukulele plucks, coconut bonks, water bloops, ocean swells, steel-drum step cues, gentle conch warnings, sounds during plan creation, and a ~9-second Aloha welcome tune on **every** cold launch and app resume (gated by a one-tap Welcome / Welcome Back splash when browsers block autoplay).
 - **Multi-goal plan builder** — clear *Step 1 · Plan Builder* onboarding for **VO2 Max Boost** (6–12 wks), **Half Marathon** (8–52 wks, e.g. Oct 2027 race date), **Full Marathon** (12–52 wks, 2-week taper for ≥16 wks), or **Maintain & Fit** (4–24 wks). Pick any 3 training days plus an optional 4th easy run and Gym leg-day tags.
@@ -38,7 +39,7 @@ npm test           # unit tests (domain, storage, integrations, sound & art)
 npm run build      # typecheck + production build → dist/
 npm run preview    # serve dist/ with the service worker
 ```
-Settings → **Developer tools** has *Seed demo (Week 4)* and *Reset to blank*. Settings → **Runner avatars & sticker gallery** shows all 6 animated anime runner avatars and 41 tropical stickers.
+Settings → **Developer tools** has *Seed demo (Week 4)* and *Reset to blank*. Settings → **Runner avatars & sticker gallery** shows all 6 animated anime runner avatars and 42 tropical stickers.
 
 ## Deploying to GitHub Pages
 1. Push to `main`. The workflow `.github/workflows/deploy.yml` tests, builds and deploys.

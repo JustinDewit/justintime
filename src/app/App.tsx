@@ -7,6 +7,8 @@ import { AlohaSplash } from '../components/AlohaSplash';
 import { Toast } from '../components/Toast';
 import { ActionMenu } from '../features/week-board/ActionMenu';
 import { CompleteSheet } from '../features/workout-detail/CompleteSheet';
+import { JamDock } from '../features/jam-studio/JamDock';
+import { JamStudio } from '../features/jam-studio/JamStudio';
 import { LiveHud } from '../features/live-hud/LiveHud';
 import { Onboarding, PlanSetupSheet } from '../features/plan-setup/PlanSetup';
 import { PlanView } from '../features/week-board/PlanView';
@@ -125,11 +127,13 @@ export function App() {
         )}
       </div>
 
+      <JamDock />
       <AlohaSplash />
       <WorkoutDetail />
       <ActionMenu />
       <CompleteSheet />
       <PlanSetupSheet />
+      <JamStudio />
       <LiveHud />
       <Toast />
     </>

@@ -127,7 +127,7 @@ export function makeReverb(ctx: BaseAudioContext, seconds = 1.6): ConvolverNode 
 /* ───────────────────────── ukulele (Karplus–Strong) ───────────────────────── */
 
 const ksCache = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
-const KS_MAX = 32;
+const KS_MAX = 64;
 
 /**
  * Pre-rendered Karplus–Strong nylon string (allpass-tuned so chords are in tune). Rendered in JS
@@ -611,4 +611,119 @@ export function chirp(out: Out, t: number, o: VoiceOpts & { base?: number } = {}
     osc.stop(s + 0.08);
   });
   return 0.2;
+}
+
+/* ───────────────────────── island piano & sunset Rhodes ───────────────────────── */
+
+export interface PianoOpts extends VoiceOpts {
+  /** Note ring time in seconds. */
+  dur?: number;
+  /** Brightness 0..1 (scales upper partials & filter). */
+  bright?: number;
+}
+
+/** Warm acoustic island piano: detuned fundamental + harmonics + gentle felt hammer tap. */
+export function piano(out: Out, t: number, freq: number, o: PianoOpts = {}): number {
+  const { ctx } = out;
+  const bright = Math.max(0, Math.min(1, o.bright ?? 0.55));
+  const scaled = Math.max(0.85, Math.min(2.2, 1.9 - (freq - 220) / 700));
+  const dur = o.dur ?? scaled;
+  const g = voiceOut(out, t, { gain: o.gain ?? 0.26, wet: o.wet ?? 0.2, pan: o.pan });
+
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 0.6;
+  const openHz = Math.min(ctx.sampleRate / 2.2, freq * (4.2 + bright * 4.5));
+  const darkHz = Math.min(ctx.sampleRate / 2.2, Math.max(380, freq * 2.1));
+  lp.frequency.setValueAtTime(openHz, t);
+  lp.frequency.exponentialRampToValueAtTime(darkHz, t + Math.min(dur * 0.65, 0.9));
+  lp.connect(g);
+
+  // [type, ratio, amp, decayScale, detuneCents]
+  const partials: [OscillatorType, number, number, number, number][] = [
+    ['triangle', 1, 0.85, 1.0, 0],
+    ['sine', 1, 0.55, 1.0, 1.5],
+    ['sine', 2, 0.34 * (0.65 + bright * 0.5), 0.72, -1.2],
+    ['sine', 3, 0.16 * (0.5 + bright * 0.7), 0.5, 0.9],
+    ['sine', 4, 0.08 * (0.3 + bright * 0.9), 0.32, 0],
+  ];
+  const stopAt = t + dur + 0.08;
+  for (const [type, ratio, amp, dScale, cents] of partials) {
+    const f = freq * ratio;
+    if (f > ctx.sampleRate / 2.2) continue;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f, t);
+    osc.detune.setValueAtTime(cents, t);
+    const pg = ctx.createGain();
+    adEnv(pg.gain, t, amp / 2.1, 0.005, dur * dScale);
+    osc.connect(pg);
+    pg.connect(lp);
+    osc.start(t);
+    osc.stop(stopAt);
+  }
+
+  // Soft 18 ms felt-hammer tap.
+  const n = noiseSource(ctx);
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = Math.min(3400, Math.max(700, freq * 2.8));
+  bp.Q.value = 1.4;
+  const ng = ctx.createGain();
+  adEnv(ng.gain, t, 0.09 + bright * 0.07, 0.001, 0.018);
+  n.connect(bp);
+  bp.connect(ng);
+  ng.connect(lp);
+  n.start(t, (t * 5.13) % 1.4);
+  n.stop(t + 0.04);
+
+  return dur;
+}
+
+/** Dreamy sunset Rhodes electric piano: sine body, crisp tine partials & gentle 4.5 Hz tremolo. */
+export function epiano(out: Out, t: number, freq: number, o: PianoOpts = {}): number {
+  const { ctx } = out;
+  const bright = Math.max(0, Math.min(1, o.bright ?? 0.5));
+  const dur = o.dur ?? 1.7;
+  const g = voiceOut(out, t, { gain: o.gain ?? 0.24, wet: o.wet ?? 0.28, pan: o.pan });
+
+  // Gentle stereo-feel tremolo on the voice bus.
+  const trem = ctx.createGain();
+  trem.gain.value = 0.88;
+  trem.connect(g);
+  const lfo = ctx.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.value = 4.5;
+  const lfoG = ctx.createGain();
+  lfoG.gain.value = 0.14;
+  lfo.connect(lfoG);
+  lfoG.connect(trem.gain);
+  const stopAt = t + dur + 0.08;
+  lfo.start(t);
+  lfo.stop(stopAt);
+
+  // Warm body + slightly detuned companion + tine bell attack (3rd & 7th partials).
+  const partials: [number, number, number, number][] = [
+    [1, 0.9, dur, 0],
+    [1, 0.3, dur * 0.9, 1.8],
+    [2, 0.22 * (0.6 + bright * 0.5), dur * 0.65, -0.8],
+    [3, 0.16 * (0.5 + bright * 0.8), 0.14, 1.2],
+    [7, 0.08 * (0.4 + bright * 0.8), 0.11, 0],
+  ];
+  for (const [ratio, amp, dec, cents] of partials) {
+    const f = freq * ratio;
+    if (f > ctx.sampleRate / 2.2) continue;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f, t);
+    osc.detune.setValueAtTime(cents, t);
+    const pg = ctx.createGain();
+    adEnv(pg.gain, t, amp / 1.8, 0.004, dec);
+    osc.connect(pg);
+    pg.connect(trem);
+    osc.start(t);
+    osc.stop(stopAt);
+  }
+
+  return dur;
 }

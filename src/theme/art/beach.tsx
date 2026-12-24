@@ -91,6 +91,32 @@ export function Ukulele(props: ArtProps) {
   );
 }
 
+export function Piano(props: ArtProps) {
+  return (
+    <Svg {...props}>
+      {/* Koa-wood island keyboard body */}
+      <rect x="7" y="15" width="50" height="36" rx="7" fill="#b56c35" {...st} />
+      {/* Warm top rail highlight */}
+      <rect x="10" y="18" width="44" height="8" rx="3" fill="#d98c4a" {...stThin} />
+      {/* Tiny hibiscus decal */}
+      <circle cx="17" cy="22" r="2.6" fill="#ff4f8b" stroke={OUTLINE} strokeWidth="1.2" />
+      <circle cx="17" cy="22" r="0.9" fill="#ffcc3d" />
+      {/* Sound dots / vents */}
+      <circle cx="44" cy="22" r="1.2" fill="#462511" />
+      <circle cx="48" cy="22" r="1.2" fill="#462511" />
+      {/* 5 ivory white keys */}
+      <rect x="11" y="27" width="42" height="20" rx="3" fill="#fffaf0" {...stThin} />
+      <path d="M19.4 27 V47 M27.8 27 V47 M36.2 27 V47 M44.6 27 V47" stroke={OUTLINE} strokeWidth="1.6" />
+      {/* 3 dark navy black keys */}
+      <rect x="16.4" y="27" width="6" height="12" rx="1.6" fill={OUTLINE} />
+      <rect x="24.8" y="27" width="6" height="12" rx="1.6" fill={OUTLINE} />
+      <rect x="41.6" y="27" width="6" height="12" rx="1.6" fill={OUTLINE} />
+      {/* Little key shine */}
+      <path d="M14 42 H17 M22 42 H25 M31 42 H34 M39 42 H42 M48 42 H50" stroke="#cdeaf2" strokeWidth="1.6" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export function Tiki(props: ArtProps) {
   return (
     <Svg {...props}>
