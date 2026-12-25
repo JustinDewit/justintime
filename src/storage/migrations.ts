@@ -1,4 +1,4 @@
-import { defaultPrefs, SCHEMA_VERSION } from '../domain/defaults';
+import { defaultPrefs, defaultSettings, SCHEMA_VERSION } from '../domain/defaults';
 import { isISODate } from '../domain/dates';
 import { newId, nowIso } from '../domain/ids';
 import type { AppState } from '../domain/types';
@@ -69,7 +69,52 @@ export function migrate(input: unknown): AppState {
     v = s.schemaVersion as number;
   }
   validate(s);
-  return s as unknown as AppState;
+  return mergeWithDefaults(s);
+}
+
+function mergeWithDefaults(s: Raw): AppState {
+  const baseSettings = defaultSettings();
+  const rawSettings = (s.settings && typeof s.settings === 'object' ? s.settings : {}) as Partial<AppState['settings']>;
+  const rawTrainingDays =
+    rawSettings.trainingDays && typeof rawSettings.trainingDays === 'object' ? rawSettings.trainingDays : {};
+  const rawCalibration =
+    rawSettings.calibration && typeof rawSettings.calibration === 'object' ? rawSettings.calibration : {};
+
+  const basePrefs = defaultPrefs();
+  const rawPrefs = (s.prefs && typeof s.prefs === 'object' ? s.prefs : {}) as Partial<AppState['prefs']>;
+  const rawHeat = rawPrefs.heat && typeof rawPrefs.heat === 'object' ? rawPrefs.heat : {};
+
+  return {
+    ...(s as unknown as AppState),
+    schemaVersion: SCHEMA_VERSION,
+    onboarded: typeof s.onboarded === 'boolean' ? s.onboarded : false,
+    settings: {
+      ...baseSettings,
+      ...rawSettings,
+      trainingDays: {
+        ...baseSettings.trainingDays,
+        ...rawTrainingDays,
+      },
+      gymDays: Array.isArray(rawSettings.gymDays) ? rawSettings.gymDays : baseSettings.gymDays,
+      calibration: {
+        ...baseSettings.calibration,
+        ...rawCalibration,
+      },
+    },
+    workouts: s.workouts as AppState['workouts'],
+    holidays: Array.isArray(s.holidays) ? (s.holidays as AppState['holidays']) : [],
+    prefs: {
+      ...basePrefs,
+      ...rawPrefs,
+      heat: {
+        ...basePrefs.heat,
+        ...rawHeat,
+      },
+      dismissedSuggestions: Array.isArray(rawPrefs.dismissedSuggestions)
+        ? rawPrefs.dismissedSuggestions
+        : basePrefs.dismissedSuggestions,
+    },
+  };
 }
 
 function validate(s: Raw): void {

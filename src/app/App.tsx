@@ -32,7 +32,7 @@ function useReducedMotion(): boolean {
 }
 
 export function App() {
-  const { state, resolved, today, byId, notify } = useStore();
+  const { state, resolved, today, byId, notify, resetNotice, dismissResetNotice } = useStore();
   const { tab, setTab, detailId, hudId } = useUi();
   const pwa = usePwa();
   const reduced = useReducedMotion();
@@ -86,6 +86,15 @@ export function App() {
             </button>
             <button className="update-x" onClick={pwa.dismissUpdate} id="update-later">
               Later
+            </button>
+          </div>
+        )}
+
+        {resetNotice && (
+          <div className="reset-banner" role="status" id="reset-notice">
+            <p className="reset-banner-text">{resetNotice}</p>
+            <button type="button" className="reset-banner-x" onClick={dismissResetNotice} id="reset-notice-dismiss">
+              Dismiss
             </button>
           </div>
         )}

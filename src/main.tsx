@@ -11,6 +11,9 @@ import { App } from './app/App';
 import { PwaProvider } from './app/pwa';
 import { StoreProvider } from './app/store';
 import { UiProvider } from './app/ui';
+import { stripReloadParam } from './lib/appLifecycle';
+
+stripReloadParam();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

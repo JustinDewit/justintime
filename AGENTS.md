@@ -59,11 +59,11 @@ Multi-goal plan fields: `PlanSettings` includes `goal` (`vo2max`|`half`|`maratho
 - `SCHEMA_VERSION` lives in `src/domain/defaults.ts` (currently **v4**).
 - History: v1→v2 added holiday sync fields; v2→v3 replaced `prefs.beeps` with `prefs.sound` + `prefs.welcomeTune`; v3→v4 backfilled `goal: 'vo2max'`, `weeks: 8`, and `calibration.anchor`.
 - To change persisted shape: append step `MIGRATIONS[n] = (s) => ({ ...s, …, schemaVersion: n+1 })` in `src/storage/migrations.ts`, bump `SCHEMA_VERSION`, add a test in `storage.test.ts`.
-- Never delete or reorder steps. Newer-than-known data is **rejected**, never downgraded. Corrupt data is quarantined (`justintime:state:corrupt:<ts>`) with previous copy at `justintime:state:prev`.
+- Never delete or reorder steps. Newer-than-known data is **rejected**, never downgraded. Corrupt data is quarantined (`justintime_state_corrupt_<ts>`) with previous copy at `justintime_state_prev`.
 - Backup files (`exportBackup`) go through the same `migrate()` on import.
 
 ## Storage & persistence
-- Key: `justintime:state` (single JSON doc). Adapter: `storage/localStorageRepository.ts`.
+- Prefixes in `src/config.ts` (`APP_ID`, `CACHE_PREFIX`, `STORAGE_PREFIX`). Key: `justintime_state` (migrates legacy `justintime:state`). Adapter: `storage/localStorageRepository.ts`.
 - `navigator.storage.persist()` is requested after onboarding; status shown in Settings.
 - JSON backup: Web Share (Android rejects `.json`, so it retries as `*.json.txt` text/plain), else download. Import accepts `.json`/`.txt`.
 
@@ -96,7 +96,7 @@ Multi-goal plan fields: `PlanSettings` includes `goal` (`vo2max`|`half`|`maratho
 - `features/live-hud/LiveHud.tsx`: timers derive from `Date.now()` deltas (`domain/hud.ts`); Wake Lock re-acquired on `visibilitychange`; avatar switches live by step type (`easy` → `speed` → `long` → `celebrate`).
 
 ## PWA / GitHub Pages
-- `vite.config.ts`: `base` = `process.env.BASE_PATH ?? '/justintime/'`. Manifest `id`/`start_url`/`scope` and Workbox `navigateFallback` derive from it — **change only `BASE_PATH`**, never hardcode paths. `workbox.globPatterns` includes `webp` so all 6 avatars are precached offline.
+- `vite.config.ts`: `base` = `process.env.BASE_PATH ?? '/${APP_ID}/'`. Manifest `id`/`start_url`/`scope` derive from it — **change only `BASE_PATH`**, never hardcode paths. `injectManifest` (`src/sw.ts`) prefixes caches with `CACHE_PREFIX`, skips `cache: 'no-store'` probes, and precaches `webp`. Scoped Update/Full Reset lives in `src/lib/appLifecycle.ts`.
 - `registerType: 'prompt'`: `src/app/pwa.tsx` (`useRegisterSW`) shows a sunny update banner; user taps Reload.
 - Icons in `public/` (192, 512, maskable 512 with `#8fe3ff` bleed & 80% safe zone, apple-touch-icon, favicon.svg).
 

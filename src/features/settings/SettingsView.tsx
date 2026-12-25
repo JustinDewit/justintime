@@ -1,5 +1,5 @@
-import { ChevronDown, Download, RefreshCw, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
-import { useRef } from 'react';
+import { ChevronDown, Download, RefreshCw, ShieldAlert, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { usePwa } from '../../app/pwa';
 import { useStore } from '../../app/store';
 import { useUi } from '../../app/ui';
@@ -8,6 +8,7 @@ import { Switch } from '../../components/controls';
 import { WEEKDAY_SHORT, formatShort } from '../../domain/dates';
 import { PLAN_GOAL_META } from '../../domain/plan';
 import { buildIcs } from '../../integrations/calendar/icsExport';
+import { fullResetApp, updateApp } from '../../lib/appLifecycle';
 import { deliverFile } from '../../lib/deliver';
 import { exportBackup, importBackupFile, persistLabel, seedDemoWeek4 } from '../../storage';
 import { ArtGallery, Calendar, CoconutDrink, Compass, ShaveIce, Sun, Tiki, Ukulele, Wave } from '../../theme/art';
@@ -25,10 +26,13 @@ const AVATAR_LIST: { v: AvatarVariant; label: string }[] = [
 ];
 
 export function SettingsView() {
-  const { state, setPrefs, persist, resolved, replaceState, resetBlank, notify, today } = useStore();
-  const { openSetup } = useUi();
+  const { state, setPrefs, persist, resolved, replaceState, resetBlank, resetDefaultsInMemory, notify, today } = useStore();
+  const { openSetup, setTab } = useUi();
   const pwa = usePwa();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<'update' | 'reset' | null>(null);
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const s = state.settings;
   const p = state.prefs;
 
@@ -175,9 +179,9 @@ export function SettingsView() {
         <p className="small muted">Backups share straight to Drive/Files on Android; desktop downloads a file. Data never leaves your device otherwise.</p>
       </section>
 
-      <section className="hud set-sec" aria-labelledby="set-app">
-        <h2 id="set-app" className="eyebrow">
-          <Wave size={18} /> App
+      <section className="hud set-sec" aria-labelledby="set-app-updates">
+        <h2 id="set-app-updates" className="eyebrow">
+          <Wave size={18} /> App Data &amp; Updates
         </h2>
         <dl className="kv num">
           <div>
@@ -193,16 +197,112 @@ export function SettingsView() {
             <dd>{pwa.online ? 'Online' : 'Offline'}</dd>
           </div>
         </dl>
-        <button
-          className="btn sm block"
-          onClick={async () => {
-            await pwa.checkForUpdate();
-            notify(pwa.needRefresh ? 'Update available' : 'Checked for updates');
-          }}
-          id="set-check-update"
-        >
-          <RefreshCw size={14} /> Check for update
-        </button>
+
+        <div className="app-ctl-group">
+          <button
+            type="button"
+            className="btn sm block app-ctl-btn"
+            disabled={busy !== null}
+            onClick={async () => {
+              setUpdateMsg(null);
+              setBusy('update');
+              try {
+                const res = await updateApp();
+                if (res.status === 'offline') {
+                  sfx('error');
+                  setUpdateMsg("Offline — couldn't update right now");
+                  setBusy(null);
+                }
+              } catch {
+                sfx('error');
+                setUpdateMsg("Offline — couldn't update right now");
+                setBusy(null);
+              }
+            }}
+            id="set-update-app"
+          >
+            <RefreshCw size={14} className={busy === 'update' ? 'spin' : undefined} />
+            {busy === 'update' ? 'Updating app…' : 'Update app (clear cache)'}
+          </button>
+          <p className="app-ctl-hint">Pulls the latest version. Keeps your saved data.</p>
+          {updateMsg && (
+            <p className="app-ctl-status warn" role="status" id="set-update-status">
+              {updateMsg}
+            </p>
+          )}
+        </div>
+
+        <div className="app-ctl-group app-ctl-caution">
+          {!confirmReset ? (
+            <>
+              <button
+                type="button"
+                className="btn sm block caution app-ctl-btn"
+                disabled={busy !== null}
+                onClick={() => {
+                  setUpdateMsg(null);
+                  setConfirmReset(true);
+                }}
+                id="set-full-reset"
+              >
+                <Trash2 size={14} /> Full reset (data &amp; cache)
+              </button>
+              <p className="app-ctl-hint">Erases this app&apos;s saved data and cached files.</p>
+            </>
+          ) : (
+            <div className="reset-confirm" role="region" aria-label="Confirm full reset" id="set-reset-confirm">
+              <p className="reset-confirm-title">Erase JustInTime&apos;s saved data &amp; cache?</p>
+              <p className="reset-confirm-copy">
+                This resets JustInTime to defaults and clears only this app&apos;s cached files. Other apps on this domain are untouched.
+              </p>
+              <button
+                type="button"
+                className="btn sm ghost reset-export-btn"
+                disabled={busy !== null}
+                onClick={async () => {
+                  const r = await exportBackup(state);
+                  if (r !== 'cancelled') {
+                    sfx('export');
+                    notify(r === 'shared' ? 'Backup shared' : 'Backup downloaded');
+                  }
+                }}
+                id="set-reset-export"
+              >
+                <Download size={14} /> Export backup first
+              </button>
+              <div className="btn-row">
+                <button
+                  type="button"
+                  className="btn sm"
+                  disabled={busy !== null}
+                  onClick={() => setConfirmReset(false)}
+                  id="set-reset-cancel"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn sm danger"
+                  disabled={busy !== null}
+                  onClick={async () => {
+                    setBusy('reset');
+                    const res = await fullResetApp();
+                    if (res.status === 'offline-reset') {
+                      sfx('skip');
+                      setTab('today');
+                      resetDefaultsInMemory(
+                        "Local data was cleared and reset to defaults. Cached files were kept because you're offline — cache refresh needs an internet connection.",
+                      );
+                    }
+                  }}
+                  id="set-reset-go"
+                >
+                  {busy === 'reset' ? 'Resetting…' : 'Yes, full reset'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
       <details className="hud set-sec dev">

@@ -230,6 +230,56 @@
   border-left: 1.5px solid rgba(29, 58, 92, 0.25);
 }
 
+/* --- Offline full-reset notice banner ------------------------------------- */
+
+.reset-banner {
+  position: relative;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 16px 4px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #7c3f05;
+  background: #fff3dd;
+  border: 1.5px solid rgba(224, 123, 18, 0.45);
+  box-shadow: 0 6px 16px -8px rgba(22, 50, 79, 0.25);
+  animation: rise 260ms var(--ease-out) both;
+}
+
+:root.hc .reset-banner {
+  color: #3f1d00;
+  background: #fff1dc;
+  border-color: #8f4700;
+  box-shadow: none;
+}
+
+:root.lite .reset-banner {
+  animation: none;
+}
+
+.reset-banner-text {
+  margin: 0;
+  min-width: 0;
+}
+
+.reset-banner-x {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: inherit;
+  background: rgba(224, 123, 18, 0.14);
+}
+
 /* --- Sheet ---------------------------------------------------------------- */
 
 :root.sheet-open body {

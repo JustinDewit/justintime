@@ -8,4 +8,5 @@ export type { PlanRepository } from './PlanRepository';
 export { requestPersistence, persistLabel, type PersistStatus } from './persistence';
 export { exportBackup, importBackupFile, parseBackup, serializeBackup } from './backup';
 export { seedDemoWeek4 } from './seed';
+export { STORAGE_KEY, LEGACY_STORAGE_PREFIX } from './localStorageRepository';
 export { migrate, MigrationError } from './migrations';

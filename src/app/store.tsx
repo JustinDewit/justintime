@@ -43,6 +43,7 @@ interface StoreValue {
   warnings: Map<string, string[]>;
   persist: PersistStatus;
   toast: ToastMsg | null;
+  resetNotice: string | null;
   suggestion: AdaptationSuggestion | null;
   act: (label: string, fn: (ws: Workout[], now: string) => Workout[], focusId?: string) => void;
   setPrefs: (patch: Partial<Prefs>) => void;
@@ -50,6 +51,8 @@ interface StoreValue {
   applyPlan: (settings: PlanSettings, keepProgress: boolean) => void;
   replaceState: (s: AppState, label: string) => void;
   resetBlank: () => void;
+  resetDefaultsInMemory: (notice?: string) => void;
+  dismissResetNotice: () => void;
   undo: () => void;
   notify: (message: string, warning?: string) => void;
   dismissToast: () => void;
@@ -79,22 +82,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
   const [persist, setPersist] = useState<PersistStatus>('standard');
   const [toast, setToast] = useState<ToastMsg | null>(null);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
   const prev = useRef<AppState | null>(null);
+  const skipSaveForState = useRef<AppState | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const loaded = useRef(false);
   const today = useToday();
 
   useEffect(() => {
-    repository.load().then((s) => {
-      setState(s ?? createInitialState());
-      loaded.current = true;
-    });
+    repository
+      .load()
+      .then((s) => {
+        setState(s ?? createInitialState());
+        loaded.current = true;
+      })
+      .catch(() => {
+        setState(createInitialState());
+        loaded.current = true;
+      });
     requestPersistence().then(setPersist);
     return repository.subscribe?.((s) => setState(s));
   }, []);
 
   useEffect(() => {
-    if (state && loaded.current) void repository.save(state);
+    if (!state || !loaded.current) return;
+    if (skipSaveForState.current === state) return;
+    skipSaveForState.current = null;
+    void repository.save(state);
   }, [state]);
 
   const showToast = useCallback((message: string, warning: string | undefined, undo: boolean) => {
@@ -156,6 +170,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       warnings,
       persist,
       toast,
+      resetNotice,
       suggestion,
       act,
       setPrefs: (patch) => setState((s) => (s ? { ...s, prefs: { ...s.prefs, ...patch } } : s)),
@@ -180,6 +195,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const blank = createInitialState();
         commit({ ...blank, onboarded: false }, 'Reset to blank plan');
       },
+      resetDefaultsInMemory: (notice) => {
+        const fresh = createInitialState();
+        skipSaveForState.current = fresh;
+        prev.current = null;
+        window.clearTimeout(toastTimer.current);
+        setToast(null);
+        setState(fresh);
+        setResetNotice(notice ?? null);
+      },
+      dismissResetNotice: () => setResetNotice(null),
       undo: () => {
         if (prev.current) {
           setState(prev.current);
@@ -212,7 +237,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setState({ ...state, prefs: { ...state.prefs, dismissedSuggestions: [...state.prefs.dismissedSuggestions, suggestion.id] } });
       },
     };
-  }, [state, today, resolved, byId, warnings, persist, toast, suggestion, act, commit, showToast]);
+  }, [state, today, resolved, byId, warnings, persist, toast, resetNotice, suggestion, act, commit, showToast]);
 
   if (!value) return <div className="boot" aria-busy="true" />;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
