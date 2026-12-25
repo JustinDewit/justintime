@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { Footprints, Fire, Kettlebell, Medal, Shaka, Trophy } from './badges';
-import { Calendar, Compass, Flipflops, Jeep, Piano, Sandcastle, Sunglasses, Surfboard, Tiki, Ukulele, Umbrella } from './beach';
+import { Calendar, Compass, Flipflops, Jeep, Sandcastle, Sunglasses, Surfboard, Tiki, Ukulele, Umbrella } from './beach';
 import { Cloud, Coconut, CoconutDrink, Hammock, Hibiscus, Lei, Mango, Palm, PalmPair, Pineapple, Plumeria, Rainbow, ShaveIce, Sun, Volcano } from './nature';
 import { Anchor, Bubbles, Crab, Dolphin, Fish, Honu, Shell, Starfish, Wave, Whale } from './ocean';
 import type { ArtProps } from './types';
@@ -34,7 +34,6 @@ export {
   Surfboard,
   Jeep,
   Ukulele,
-  Piano,
   Tiki,
   Umbrella,
   Sandcastle,
@@ -81,7 +80,6 @@ export const ART: Record<string, ComponentType<ArtProps>> = {
   Surfboard,
   Jeep,
   Ukulele,
-  Piano,
   Tiki,
   Umbrella,
   Sandcastle,

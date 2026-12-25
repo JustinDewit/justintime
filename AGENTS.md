@@ -3,7 +3,7 @@
 Guide for AI agents and humans extending this repo. Read fully before editing. Keep this file < 12 KB.
 
 ## What this is
-Offline-first PWA (React 19 + TypeScript + Vite) for multi-goal running plans (**VO2 Max**, **Half Marathon**, **Full Marathon**, **Maintain & Fit**; 4–52 wks, optional race date & 4th run/wk) — **Aloha Maui** sunny island theme with custom tropical SVG stickers, 6 animated anime runner avatars, pineapple & coconut buttons, lagoon water progress bars, and synthesized Hawaiian Web Audio cues. Deployed as static files to GitHub Pages. **No backend, no login in v1.** All state lives on-device behind `PlanRepository`.
+Offline-first running trainer PWA (React 19 + TypeScript + Vite) for multi-goal plans (**VO2 Max**, **Half Marathon**, **Full Marathon**, **Maintain & Fit**; 4–52 wks, optional race date & 4th run/wk) — **Aloha Maui** sunny island theme with custom tropical SVG stickers, 6 animated anime runner avatars, pineapple & coconut buttons, lagoon water progress bars, and synthesized Hawaiian Web Audio cues. Deployed as static files to GitHub Pages. **No backend, no login in v1.** All state lives on-device behind `PlanRepository`.
 
 ## Commands
 ```bash
@@ -23,12 +23,12 @@ src/storage/       PlanRepository + adapters, migrations, backup, persistence. I
 src/integrations/  Garmin (.fit, cheat sheet, sync stub), calendar (.ics). Imports domain only.
 src/lib/           tiny browser helpers (deliver.ts: Web Share → download fallback).
 src/theme/         mood palettes (moods.ts), IslandScene + island.css, tokens.css,
-                   art/ (42 Maui SVG sticker components + ArtGallery, incl. Piano),
-                   sound/ (Web Audio synth incl. piano/epiano, sfx, jam.ts, welcome tune, hooks).
+                   art/ (41 Maui SVG sticker components + ArtGallery),
+                   sound/ (Web Audio synth, sfx, Hawaiian welcome tune, React hooks).
 src/app/           store (StoreProvider/useStore, undo), PWA hooks, App shell, nav.
 src/components/    shared UI (AlohaSplash, RunnerAvatar, Sheet, Switch/Seg, Toast, Water, workoutBits).
 src/features/<f>/  one folder per feature: today, week-board, workout-detail, live-hud,
-                   holiday-mode, plan-setup, stats, settings, jam-studio. Own CSS per feature.
+                   holiday-mode, plan-setup, stats, settings. Own CSS file per feature.
 public/avatars/    6 optimized 512×512 WebP portraits (welcome, speed, easy, long, rest, celebrate).
 ```
 Rules:
@@ -80,17 +80,16 @@ Multi-goal plan fields: `PlanSettings` includes `goal` (`vo2max`|`half`|`maratho
 - Buttons: `.btn.pineapple` (`.btn.primary`, diamond skin + leafy crown), `.btn.coconut` (fibrous husk), `.btn.lagoon` (water blue), `.icon-btn.coco` (three-eyed coconut menu button). Controls: surfboard `.switch`, sandbar `.seg`, sunny range slider.
 - Water progress: `src/components/Water.tsx` (`WaterBar` horizontal glass tube with waves/bubbles + `drainMs` for Undo toast; `WaterColumn` vertical tide gauge for Stats).
 - Cards: `.hud` frosted cream-white rounded panels with soft shadows.
-- Vector art & avatars: `src/theme/art/` has 42 Maui sticker SVGs (`viewBox="0 0 64 64"`, incl. `Ukulele` & `Piano`). `src/components/RunnerAvatar.tsx` + `avatar.css` renders 6 animated anime runner portraits from `public/avatars/*.webp` (`${import.meta.env.BASE_URL}avatars/${variant}.webp`) with CSS keyframes and particles; all 6 are showcased in Settings → *Runner avatars & sticker gallery*.
+- Vector art & avatars: `src/theme/art/` has 41 Maui sticker SVGs (`viewBox="0 0 64 64"`). `src/components/RunnerAvatar.tsx` + `avatar.css` renders 6 animated anime runner portraits from `public/avatars/*.webp` (`${import.meta.env.BASE_URL}avatars/${variant}.webp`) with CSS keyframes and particles; all 6 are showcased in Settings → *Runner avatars & sticker gallery*.
 - Mobile form overflow rule: keep `min-width: 0` / `min-inline-size: 0` on `<fieldset>`, CSS grid tracks (`minmax(0, 1fr)`), `.field`, `.input`, and `.seg`.
 - Battery saver / Maui sun contrast sets `:root.hc` + `:root.lite` (frozen animations/blur); `prefers-reduced-motion` sets `.lite` only. Any new animation must respect `.lite`.
 - Touch targets ≥ 44px. Drag handles: `touch-action:none`; draggable cards `user-select:none`; body `overscroll-behavior-y:contain`. Safe-area insets on header and bottom nav (`viewport-fit=cover`).
 
-## Island sound kit & Jam Studio (`src/theme/sound/`, `src/features/jam-studio/`)
+## Island sound kit (`src/theme/sound/`)
 - 100% synthesized Web Audio API (no audio files to cache). Master gain (`0.62`) + compressor in `engine.ts`.
 - `sfx(name)` plays short throttled island cues (`ukulele` pluck, coconut bonk, water bloop, ocean wave, steel drum, conch warning, shaker, chirp). On first tap when locked, `sfx()` awaits `unlockAudio()` and plays immediately instead of dropping the cue.
 - `welcome.ts`: ~9 s Hawaiian-style ukulele tune with ocean wave bed + ipu/shaker groove (`playWelcomeTune`, `stopWelcomeTune`, `scheduleWelcomeTune`, `resetWelcomeTune`, `onWelcomeStateChange`).
-- `jam.ts`: pure chords (`UKE_CHORDS`, `PIANO_CHORDS`), `KEY_INFO` (`C`/`G`/`F`/`Am`), grooves (`chill`/`bounce`/`surf`), `scheduleJamEvent`/`scheduleTunePass`, and 3 starter tunes (`Maui Sunrise`, `Lagoon Chill`, `Haleakalā Sunset`) using `piano()`/`epiano()` (Rhodes), `strum()`/`pluck()`, and `mallet()`.
-- `JamDock.tsx` renders side-edge Ukulele (left) & Piano (right) triggers opening `JamStudio.tsx` (multi-track lookahead looper, Koa 4-string strum pad, 10-white/7-black piano with slide glissando, Steel Pan, overdub + take Undo). User-saved tunes live in dedicated `localStorage` key `justintime:tunes` (keeps `PlanState` schema v4 clean).
+- `AlohaSplash` (`src/components/AlohaSplash.tsx`) appears on **both** onboarding and returning visits (gated only by `welcomeTune && sound`), unlocking audio and playing the tune on one tap. `useGlobalAudioUnlock(enabled)` unlocks on first interaction anywhere; `useWelcomeTune(enabled, { suppressResume, onWelcomeBack })` replays on cold launch and PWA resume after ≥15 s hidden (suppressed during Guided View).
 
 ## Drag & drop & Live Guided View
 - `features/week-board/WeekBoard.tsx`: `@dnd-kit/core`, `MouseSensor` (distance 6), `TouchSensor` (delay 180 ms, tolerance 12, `bypassActivationConstraint` for `[data-drag-handle]` → 0 ms instant grip drag), `KeyboardSensor`; collision `pointerWithin` → `closestCenter`; `DragOverlay zIndex={100}`. Drop on occupied day = swap. `justDragged` guard prevents click-after-drag opening Detail. All schedule mutations go through `act(label, (workouts, now) => …)` (6 s Undo toast).

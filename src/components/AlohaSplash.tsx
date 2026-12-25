@@ -49,7 +49,7 @@ export function AlohaSplash() {
         </div>
         <p className="aloha-sub">
           {!state.onboarded
-            ? 'Welcome to Maui Training Club — let’s build your custom running plan!'
+            ? 'Welcome to JustInTime · Maui Training Club — let’s build your custom running plan!'
             : todayRun
               ? `Ready for today? ${todayRun.prescription.title} · ${todayRun.prescription.headline}`
               : 'Enjoy your sunny Maui rest day — recovery makes you faster!'}

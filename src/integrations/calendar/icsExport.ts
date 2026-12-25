@@ -29,7 +29,7 @@ function stamp(d: Date): string {
 }
 
 export function buildIcs(rs: ResolvedWorkout[], now = new Date()): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JustInTime//VO2 Plan//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:JustInTime VO2 Plan'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JustInTime//Running Plan//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:JustInTime Running Plan'];
   for (const r of rs) {
     if (r.effectiveStatus === 'skipped' || r.effectiveStatus === 'paused') continue;
     const p = r.prescription;

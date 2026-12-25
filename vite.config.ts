@@ -26,9 +26,9 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: base,
-        name: 'JustInTime — VO2 Max Trainer',
+        name: 'JustInTime — Running Trainer',
         short_name: 'JustInTime',
-        description: 'Offline 8-week VO2 max running plan — Maui Training Club edition.',
+        description: 'Offline-first running trainer for VO2 Max, Half & Full Marathon, and Maintain plans (4–52 weeks) — Maui Training Club edition.',
         start_url: base,
         scope: base,
         display: 'standalone',

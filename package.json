@@ -2,7 +2,7 @@
   "name": "justintime",
   "private": true,
   "version": "1.0.0",
-  "description": "JustInTime — offline-first 8-week VO2 max training PWA",
+  "description": "JustInTime — offline-first running trainer PWA for VO2 Max, Half Marathon, Full Marathon & Maintain plans",
   "type": "module",
   "scripts": {
     "dev": "vite",

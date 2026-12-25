@@ -42,6 +42,7 @@ describe('ics export', () => {
     const ics = buildIcs(resolveAll(plan.slice(0, 3), { holidays: [], calibration: s.calibration }));
     expect(ics).toContain('BEGIN:VCALENDAR');
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+    expect(ics).toContain('X-WR-CALNAME:JustInTime Running Plan');
     expect(ics).toContain('DTSTART;VALUE=DATE:20261228');
     expect(ics).toContain('DTEND;VALUE=DATE:20261229');
   });

@@ -116,7 +116,7 @@ export function WorkoutDetail() {
 
         <blockquote className="detail-why">
           <span className="eyebrow">
-            <Hibiscus size={15} /> Why this moves VO2 max
+            <Hibiscus size={15} /> Why this workout works
           </span>
           {p.why}
         </blockquote>
